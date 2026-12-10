@@ -2,10 +2,10 @@
 -- Qué Cajón arrebatado te sale más barato por punto de Favor de mercader, y
 -- comprarlo con dos clics desde la subasta.
 --
--- Rendimiento: nada corre fuera de la subasta salvo una línea en el tooltip de
--- los cajones. Al abrir la subasta, un escaneo rápido de 3 consultas da el precio
--- mínimo de todo (o se usa Auctionator si lo tienes); después solo se consultan
--- los 5 cajones de la tira y su relleno. Sin OnUpdate ni temporizadores repetitivos.
+-- Solo funciona en la subasta y solo con sus precios reales: fuera de ella no
+-- hace nada. Al abrirla, un escaneo rápido de 3 consultas da el precio mínimo
+-- de todo; después solo se consulta el precio exacto de lo que enseña la tira.
+-- Sin OnUpdate ni temporizadores repetitivos.
 local ADDON, ns = ...
 local L = ns.L
 
@@ -16,24 +16,13 @@ function ns.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg)
 end
 
--- Fuera de la subasta: los 3 mejores en el chat.
-local function PrintTop()
-    local rank = ns.Rank()
-    if #rank == 0 then return ns.Print(L.NO_PRICES) end
-    for i = 1, math.min(3, #rank) do
-        local row = rank[i]
-        ns.Print(string.format(L.TOP_LINE, i, ns.CrateName(row.crate), ns.Money(row.perFavor),
-            row.fill.qty, ns.ItemName(row.fill.id) or "?"))
-    end
-end
-
--- Clic en el icono o /cratedeal: en la subasta enseña u oculta la tira; fuera,
--- los 3 mejores en el chat.
+-- Clic en el icono o /cratedeal: en la subasta enseña u oculta la tira; fuera
+-- solo recuerda que funciona allí.
 local function Toggle()
     if _G.AuctionHouseFrame and AuctionHouseFrame:IsShown() then
         ns.ToggleStrip()
     else
-        PrintTop()
+        ns.Print(L.ONLY_AH)
     end
 end
 
@@ -55,11 +44,6 @@ local function CreateMinimapIcon()
         OnClick = Toggle,
         OnTooltipShow = function(tip)
             tip:AddLine(ADDON)
-            local best = ns.Rank()[1]
-            if best then
-                tip:AddLine(string.format(L.TOP_LINE, 1, ns.CrateName(best.crate), ns.Money(best.perFavor),
-                    best.fill.qty, ns.ItemName(best.fill.id) or "?"), 1, 1, 1)
-            end
             tip:AddLine(L.TIP, 0.8, 0.8, 0.8, true)
             ns.Brand.TooltipLine(tip)
         end,
@@ -101,7 +85,7 @@ events:SetScript("OnEvent", function(self, event, ...)
         ns.db = db
         if ns.LogStart then ns.LogStart(db) end
         db.minimap = db.minimap or {}
-        ns.HookTooltip()
+        db.prices, db.scanned = nil, nil -- precios guardados de versiones anteriores
         CreateMinimapIcon()
         self:UnregisterEvent("ADDON_LOADED")
         for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_UP" }) do

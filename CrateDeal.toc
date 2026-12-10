@@ -14,7 +14,6 @@
 ## X-Website: https://gg-forge.com
 ## X-License: MIT
 ## SavedVariablesPerCharacter: CrateDealDB
-## OptionalDeps: Auctionator
 ## AllowLoadGameType: camelot
 
 Libs\LibStub\LibStub.lua

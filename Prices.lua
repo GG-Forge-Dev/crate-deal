@@ -1,32 +1,23 @@
--- Precios y ranking. De más a menos fiable: el precio real que la tira ha
--- comprobado en la subasta, el escaneo rápido de CrateDeal (si tiene menos de
--- 12 horas), el último escaneo de Auctionator si lo tienes, y el escaneo
--- rápido aunque sea viejo. Sin Auctionator funciona igual.
+-- Precios y ranking, solo con lo visto en la subasta en esta visita: el precio
+-- exacto de la lista de subastas o, mientras no se ha comprobado, el mínimo del
+-- escaneo rápido al abrirla. Al cerrar la subasta se olvida todo: fuera de
+-- ella no hay precios, porque cambian mucho.
 local ADDON, ns = ...
 local L = ns.L
 
 local Log = ns.Log or function() end
-local live = {} -- id de objeto -> precio unitario comprobado en la subasta (cobre)
-ns.live = live
+local live = {}    -- id de objeto -> precio unitario exacto de la lista de subastas (cobre)
+local scanned = {} -- id de objeto -> precio mínimo del escaneo rápido de esta visita
+ns.live, ns.scanned = live, scanned
 
--- Precio unitario en cobre, o nil si no se sabe.
-local FRESH = 12 * 3600
-
--- Devuelve también de dónde sale: "vivo", "escaneo", "auctionator" o "viejo".
+-- Precio unitario en cobre, o nil si no se sabe; también de dónde sale
+-- ("vivo" o "escaneo").
 function ns.UnitPrice(itemID)
     if live[itemID] then return live[itemID], "vivo" end
-    local db = ns.db
-    local scanned = db and db.prices and db.prices[itemID]
-    if scanned and GetServerTime() - (db.scanned or 0) < FRESH then return scanned, "escaneo" end
-    local api = _G.Auctionator and Auctionator.API and Auctionator.API.v1
-    if api and api.GetAuctionPriceByItemID then
-        local ok, price = pcall(api.GetAuctionPriceByItemID, ADDON, itemID)
-        if ok and type(price) == "number" and price > 0 then return price, "auctionator" end
-    end
-    return scanned, scanned and "viejo" or nil
+    if scanned[itemID] then return scanned[itemID], "escaneo" end
 end
 
--- El ranking se guarda unos segundos: el tooltip lo pide en cada refresco.
+-- El ranking se guarda unos segundos: la tira lo pide en cada dibujo.
 local cache, cachedAt
 function ns.InvalidateRank() cache = nil end
 
@@ -91,36 +82,4 @@ end
 function ns.CrateName(crate)
     local name = ns.ItemName(crate.id)
     return name and (name:match(":%s*(.+)$") or name) or ("#" .. crate.id)
-end
-
-------------------------------------------------------------------------
--- Línea en el tooltip de cada cajón: coste por Favor y puesto en el ranking.
-------------------------------------------------------------------------
-
-local function OnItemTooltip(tip, itemID)
-    local crate = itemID and ns.BY_CRATE[itemID]
-    if not crate then return end
-    local rows = ns.Rank()
-    for i, row in ipairs(rows) do
-        if row.crate == crate then
-            tip:AddLine(string.format(L.TIP_RANK, ns.Money(row.perFavor), i, #rows), 1, 0.82, 0)
-            tip:AddLine(string.format(L.TIP_FILL, row.fill.qty, ns.ItemName(row.fill.id) or "?",
-                ns.Money(row.total), crate.favor .. (crate.sure and "" or "?")), 0.8, 0.8, 0.8)
-            return
-        end
-    end
-    tip:AddLine(L.TIP_NO_PRICE, 0.6, 0.6, 0.6)
-end
-
-function ns.HookTooltip()
-    if TooltipDataProcessor and Enum and Enum.TooltipDataType then
-        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
-            if tip == GameTooltip or tip == ItemRefTooltip then OnItemTooltip(tip, data and data.id) end
-        end)
-    elseif GameTooltip and GameTooltip.HookScript then
-        GameTooltip:HookScript("OnTooltipSetItem", function(tip)
-            local _, link = tip:GetItem()
-            OnItemTooltip(tip, link and tonumber(link:match("item:(%d+)")))
-        end)
-    end
 end

@@ -22,7 +22,7 @@ function ns.LogStart(db)
     db.log = db.log or {}
     for _, line in ipairs(early) do db.log[#db.log + 1] = line end
     wipe(early)
-    ns.Log("=== sesión: versión %s, nivel %s, idioma %s, Auctionator %s",
+    ns.Log("=== sesión: versión %s, nivel %s, idioma %s",
         C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("CrateDeal", "Version") or "?",
-        tostring(UnitLevel("player")), GetLocale(), _G.Auctionator and "sí" or "no")
+        tostring(UnitLevel("player")), GetLocale())
 end

@@ -66,13 +66,14 @@ end
 -- Escaneo rápido
 ------------------------------------------------------------------------
 
--- Fin del escaneo rápido: los precios mínimos se guardan para el tooltip y
--- para la próxima vez.
+-- Fin del escaneo rápido: sus precios mínimos valen hasta cerrar la subasta.
 local function FinishScan()
-    local db = ns.db
-    db.prices, db.scanned = scan.prices, GetServerTime()
+    wipe(ns.scanned)
     local n = 0
-    for _ in pairs(scan.prices) do n = n + 1 end
+    for id, price in pairs(scan.prices) do
+        ns.scanned[id] = price
+        n = n + 1
+    end
     Log("escaneo terminado: %d de %d objetos con precio", n, scan.total)
     scan = nil
     ns.InvalidateRank()
@@ -100,15 +101,10 @@ local function ScanNext()
 end
 
 -- Escaneo rápido: el precio mínimo de los 30 cajones y sus fardos en 3
--- consultas (SearchForItemKeys con todos los ids). Al abrir la subasta no se
--- repite si el último tiene menos de 5 minutos; force (Actualizar) lo repite.
-function ns.StartScan(force)
-    local db = ns.db
+-- consultas (SearchForItemKeys con todos los ids). Cada vez que abres la
+-- subasta, con Actualizar y después de comprar.
+function ns.StartScan(why)
     if scan or not AH() or not AH().SearchForItemKeys then return end
-    if not force and db.scanned and GetServerTime() - db.scanned < 300 then
-        Log("escaneo: el último tiene %d s, no se repite", GetServerTime() - db.scanned)
-        return
-    end
     local batches, batch = {}, {}
     for id in pairs(ns.WANTED) do
         batch[#batch + 1] = AH().MakeItemKey(id)
@@ -120,7 +116,7 @@ function ns.StartScan(force)
     local total = 0
     for _, b in ipairs(batches) do total = total + #b end
     scan = { batches = batches, i = 1, prices = {}, total = total }
-    Log("escaneo: empieza (%s), %d objetos en %d tandas", force and "Actualizar" or "al abrir", total, #batches)
+    Log("escaneo: empieza (%s), %d objetos en %d tandas", why or "al abrir", total, #batches)
     Pump()
 end
 
@@ -150,7 +146,7 @@ end
 ------------------------------------------------------------------------
 
 local function Store(id, commodity, list)
-    if not ns.WANTED[id] then return end -- búsquedas de otros (la propia subasta, Auctionator)
+    if not ns.WANTED[id] then return end -- búsquedas de otros (la propia subasta, otros addons)
     table.sort(list, function(a, b) return a.unit < b.unit end)
     results[id] = { commodity = commodity, list = list }
     ns.live[id] = list[1] and list[1].unit or nil
@@ -269,7 +265,7 @@ local function Refresh(why)
     wipe(ns.live)
     current = nil
     ns.InvalidateRank()
-    ns.StartScan(true)
+    ns.StartScan(why)
     ns.Update()
 end
 
@@ -532,6 +528,7 @@ function ns.OnAuctionEvent(event, ...)
         wipe(results)
         wipe(tries)
         wipe(ns.live)
+        wipe(ns.scanned) -- fuera de la subasta no hay precios
         current, pending, raised, scan, plan = nil, nil, nil, nil, nil
         ns.InvalidateRank()
     end

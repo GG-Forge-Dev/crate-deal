@@ -9,15 +9,15 @@ Which Waylaid Crate gives Merchant's Favor for the least gold, and buy it in two
 ## Usage
 - Open the auction house: a small list next to it shows the 5 crates with the cheapest gold per Favor (crate + cheapest fill) for your level.
 - **Buy** on a row: a window asks "(1/2) Buy 1x crate for X?" and then "(2/2) Buy 10x fill for Y?". What you already have (bags, bank, and what you bought that is still in the mail) is subtracted. If the price went up, it asks again.
-- Crate tooltips show the gold per Favor and the rank.
-- Minimap icon (also picked up by MinimapButtonButton and similar): click for the 3 cheapest crates, or to show or hide the list at the auction house. `/cratedeal minimap` hides it.
+- Minimap icon (also picked up by MinimapButtonButton and similar): click at the auction house to show or hide the list. `/cratedeal minimap` hides it.
 - **Refresh** scans prices again; the list does nothing while it is updating, and it refreshes by itself after every purchase.
-- `/cratedeal` at the auction house: show or hide the list. Elsewhere: the 3 cheapest crates in chat. Also `/cajones` (Spanish) and `/caixas` (Portuguese).
+- A side tab on the auction house (a crate with the GG Forge mark) also shows or hides the list.
+- `/cratedeal` at the auction house: show or hide the list. Also `/cajones` (Spanish), `/caixas` (Portuguese), `/kisten` (German), `/caisses` (French) and `/casse` (Italian).
 
-No other addon needed: when you open the auction house, a quick scan of 3 requests gets the lowest price of every crate and fill (if you have [Auctionator](https://www.curseforge.com/wow/addons/auctionator), its prices are used when that scan is old). Then only the crates on the list and their fill are checked live.
+Only real prices, only at the auction house: when you open it, a quick scan of 3 requests gets the lowest price of every crate and fill, and then the exact price of what the list shows is checked. Prices change a lot, so nothing is kept after you close it. No other addon needed.
 
 ## Lightweight
-Nothing runs outside the auction house except one tooltip line on crates. No background timers, and 3 requests instead of a full auction house scan.
+Nothing runs outside the auction house. No background timers, and 3 requests instead of a full auction house scan.
 
 ## Credits
 Crate fill lists from [WaylaidFavorTooltip](https://github.com/liamcooper/WaylaidFavorTooltip) (MIT), see `THIRD_PARTY_NOTICES.md`.
