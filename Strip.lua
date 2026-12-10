@@ -4,7 +4,6 @@
 -- que abres la subasta.
 local ADDON, ns = ...
 local L, Brand = ns.L, ns.Brand
-local Log = ns.Log or function() end
 
 local ROWS = 5
 local ROW_H = 20
@@ -50,7 +49,6 @@ end
 local function OnBuyClick(self)
     local row = self:GetParent().row
     if not row then return end
-    Log("clic en la fila: cajón %d", row.crate.id)
     ns.StartPlan(row)
 end
 
@@ -190,7 +188,6 @@ local tab
 function ns.ToggleStrip()
     local db = ns.db
     db.hidden = ns.StripShown() or nil
-    Log("pestaña/comando: lista %s", db.hidden and "oculta" or "visible")
     if db.hidden then ns.HideStrip() else ns.ShowStrip() end
 end
 

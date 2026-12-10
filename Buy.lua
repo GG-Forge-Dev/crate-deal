@@ -9,7 +9,6 @@
 -- lo recoges, para no comprar otro cajón.
 local _, ns = ...
 local L = ns.L
-local Log = ns.Log or function() end
 
 local queue, queued = {}, {} -- ids pendientes de consultar
 local current                -- búsqueda en curso: { id, key }
@@ -74,7 +73,6 @@ local function FinishScan()
         ns.scanned[id] = price
         n = n + 1
     end
-    Log("escaneo terminado: %d de %d objetos con precio", n, scan.total)
     scan = nil
     ns.InvalidateRank()
     Pump()
@@ -87,12 +85,10 @@ local function ScanNext()
     local batch = scan.batches[scan.i]
     if not batch then return FinishScan() end
     scan.waiting = scan.i
-    Log("escaneo: tanda %d/%d (%d objetos)", scan.i, #scan.batches, #batch)
     AH().SearchForItemKeys(batch, Sorts())
     local i, s = scan.i, scan
     C_Timer.After(10, function() -- si la subasta no contesta, se pasa a la siguiente tanda
         if scan == s and s.waiting == i then
-            Log("escaneo: la tanda %d no contestó en 10 s", i)
             s.waiting, s.i = nil, i + 1
             Pump()
         end
@@ -116,7 +112,6 @@ function ns.StartScan(why)
     local total = 0
     for _, b in ipairs(batches) do total = total + #b end
     scan = { batches = batches, i = 1, prices = {}, total = total }
-    Log("escaneo: empieza (%s), %d objetos en %d tandas", why or "al abrir", total, #batches)
     Pump()
 end
 
@@ -126,7 +121,6 @@ local function OnBrowseResults()
     if not scan or not scan.waiting then return end
     local ah = AH()
     local list = ah.GetBrowseResults() or {}
-    Log("escaneo: %d resultados en la tanda %d", #list, scan.i)
     for _, r in ipairs(list) do
         local id = r.itemKey and r.itemKey.itemID
         if id and ns.WANTED[id] and r.minPrice and r.minPrice > 0 and (r.totalQuantity or 1) > 0 then
@@ -150,8 +144,6 @@ local function Store(id, commodity, list)
     table.sort(list, function(a, b) return a.unit < b.unit end)
     results[id] = { commodity = commodity, list = list }
     ns.live[id] = list[1] and list[1].unit or nil
-    Log("precio exacto: %d %s, %d subastas, la más barata %s x%s", id, commodity and "mercancía" or "objeto",
-        #list, tostring(list[1] and list[1].unit), tostring(list[1] and list[1].qty))
     ns.InvalidateRank()
     if current and current.id == id then
         current = nil
@@ -193,13 +185,11 @@ local function Poll(c)
     local info = ah.GetItemKeyInfo and ah.GetItemKeyInfo(c.key)
     local commodity = info and info.isCommodity
     if commodity == nil then commodity = (ah.GetNumCommoditySearchResults(c.id) or 0) > 0 end
-    Log("precio exacto: %d leído sin aviso de la subasta", c.id)
     if commodity then ReadCommodity(c.id) else ReadItem(c.key) end
     return true
 end
 
 local function GaveUp(id)
-    Log("precio exacto: %d no contestó (intento %d)", id, tries[id] or 0)
     current = nil
     if (tries[id] or 0) < 2 then
         ns.Check({ id })
@@ -219,7 +209,6 @@ function Pump()
     tries[id] = (tries[id] or 0) + 1
     local c = { id = id, key = AH().MakeItemKey(id) }
     current = c
-    Log("precio exacto: busca %d (%s), quedan %d", id, ns.ItemName(id) or "?", #queue)
     AH().SendSearchQuery(c.key, Sorts(), true)
     -- Cada medio segundo mira si ya hay resultados; a los 8 s lo deja.
     local polls = 0
@@ -257,7 +246,6 @@ function ns.Buying() return plan ~= nil or pending ~= nil end
 -- Vuelve a buscar todo: escaneo rápido y después el precio exacto de lo que
 -- enseña la tira.
 local function Refresh(why)
-    Log("actualizar: %s", why)
     wipe(queue)
     wipe(queued)
     wipe(results)
@@ -271,7 +259,7 @@ end
 
 -- Botón Actualizar: no hace nada si ya está ocupado.
 function ns.Refresh()
-    if ns.Busy() then return Log("actualizar: ignorado, ocupado") end
+    if ns.Busy() then return end
     Refresh("botón")
 end
 
@@ -300,29 +288,25 @@ local Done
 -- la ventana del paso. Devuelve true si la compra está en marcha.
 function ns.Buy(id, qty)
     local ah = AH()
-    Log("comprar: %d (%s) x%d", id, ns.ItemName(id) or "?", qty)
     if raised and raised.id == id then -- aceptas el precio nuevo
-        Log("acepta el precio nuevo %d: ConfirmCommoditiesPurchase(%d, %d)", raised.total, id, raised.qty)
         ah.ConfirmCommoditiesPurchase(id, raised.qty)
         raised = nil
         return true
     end
-    if pending then Log("ocupado: ya hay una compra"); ns.Print(L.BUSY); return false end
+    if pending then ns.Print(L.BUSY); return false end
     local r = results[id]
     local total, enough = ns.Quote(id, qty)
-    if not r or not total then Log("sin precio exacto todavía"); ns.Print(L.NOT_CHECKED); return false end
-    if not enough then Log("no hay bastantes: %d", qty); ns.Print(L.NOT_ENOUGH); return false end
+    if not r or not total then ns.Print(L.NOT_CHECKED); return false end
+    if not enough then ns.Print(L.NOT_ENOUGH); return false end
     local p
     if r.commodity then
         p = { id = id, qty = qty, expected = total, commodity = true, before = RawCount(id) }
         pending = p
-        Log("StartCommoditiesPurchase(%d, %d), esperado %d", id, qty, total)
         ah.StartCommoditiesPurchase(id, qty)
     else
         local l = r.list[1] -- objeto suelto: una subasta por clic
         p = { id = id, qty = l.qty, expected = l.buyout, before = RawCount(id) }
         pending = p
-        Log("PlaceBid(subasta %s, %d) x%d", tostring(l.auctionID), l.buyout, l.qty)
         ah.PlaceBid(l.auctionID, l.buyout)
         -- La subasta no avisa cuando ganas una puja: si en 1 s no hay error, está comprado.
         C_Timer.After(1, function()
@@ -332,7 +316,6 @@ function ns.Buy(id, qty)
     -- Si la subasta no dice nada, la tira no se queda bloqueada.
     C_Timer.After(15, function()
         if pending == p then
-            Log("compra: la subasta no dijo nada en 15 s")
             pending, raised = nil, nil
             plan = nil
             Refresh("compra sin respuesta")
@@ -378,7 +361,6 @@ function AskStep()
     local total, enough = ns.Quote(step.id, step.qty)
     if not total then
         plan.waiting = true
-        Log("plan: paso %d/%d espera el precio de %d", plan.i, #plan.steps, step.id)
         ns.Check({ step.id })
         return
     end
@@ -386,14 +368,12 @@ function AskStep()
     if not enough then return CancelPlan(L.NOT_ENOUGH) end
     if GetMoney() < total then return CancelPlan(L.NO_GOLD) end
     plan.text = string.format(L.CONFIRM, plan.i, #plan.steps, step.qty, ns.ItemName(step.id) or "?", ns.Money(total))
-    Log("plan: pregunta paso %d/%d: %dx %d por %d", plan.i, #plan.steps, step.qty, step.id, total)
     Popup(plan.text)
     ns.Update()
 end
 
 function CancelPlan(msg)
     if not plan then return end
-    Log("plan: cancelado%s", msg and (" (" .. msg .. ")") or "")
     plan = nil
     if pending and pending.commodity and AH() and AH().CancelCommoditiesPurchase then
         AH().CancelCommoditiesPurchase()
@@ -430,8 +410,6 @@ end
 function ns.StartPlan(row)
     if plan or pending then return ns.Print(L.BUSY) end
     local steps = ns.Steps(row)
-    Log("plan: cajón %d (tienes %d), relleno %dx %d (tienes %d): %d pasos", row.crate.id, Count(row.crate.id),
-        row.fill.qty, row.fill.id, Count(row.fill.id), #steps)
     plan = { steps = steps, i = 1 }
     AskStep()
 end
@@ -440,7 +418,6 @@ function Done(ok)
     local p = pending
     pending, raised = nil, nil
     if not p then return end
-    Log("compra %s: %d x%d por %d", ok and "hecha" or "fallida", p.id, p.qty, p.expected)
     if ok then
         ns.Print(string.format(L.BOUGHT, p.qty, ns.ItemName(p.id) or "?", ns.Money(p.expected)))
         local b = bought[p.id] or { base = p.before, qty = 0 }
@@ -486,7 +463,6 @@ function ns.OnAuctionEvent(event, ...)
         Pump()
     elseif event == "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" then
         -- La subasta estaba ocupada y tiró la petición: se vuelve a mandar.
-        Log("la subasta tiró una petición")
         if current then
             local id = current.id
             current = nil
@@ -498,17 +474,13 @@ function ns.OnAuctionEvent(event, ...)
         RetrySoon()
     elseif event == "COMMODITY_PRICE_UPDATED" then
         local unit, total = ...
-        Log("COMMODITY_PRICE_UPDATED unidad %s total %s (esperado %s)", tostring(unit), tostring(total),
-            tostring(pending and pending.expected))
         if not pending or not pending.commodity then return end
         if type(total) ~= "number" and type(unit) == "number" then total = unit * pending.qty end
         if not total then return end
         if total <= pending.expected * 1.05 + 100 then
             pending.expected = total -- lo que de verdad se paga
-            Log("ConfirmCommoditiesPurchase(%d, %d)", pending.id, pending.qty)
             AH().ConfirmCommoditiesPurchase(pending.id, pending.qty)
         else
-            Log("el precio ha subido: se pregunta otra vez")
             raised = { id = pending.id, qty = pending.qty, total = total }
             pending.expected = total
             if plan then
@@ -520,21 +492,17 @@ function ns.OnAuctionEvent(event, ...)
         end
     elseif event == "COMMODITY_PRICE_UNAVAILABLE" or event == "COMMODITY_PURCHASE_FAILED"
         or event == "AUCTION_HOUSE_SHOW_ERROR" then
-        Log("%s %s", event, tostring((...)))
         if pending then
             plan = nil
             Done(false)
         end
     elseif event == "COMMODITY_PURCHASE_SUCCEEDED" then
-        Log("COMMODITY_PURCHASE_SUCCEEDED")
         Done(true)
     elseif event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then
-        Log("AUCTION_HOUSE_PURCHASE_COMPLETED")
         if pending and not pending.commodity then Done(true) end
     elseif event == "BAG_UPDATE_DELAYED" then
         ns.Update()
     elseif event == "AUCTION_HOUSE_CLOSED" then
-        Log("subasta cerrada%s", (plan or pending) and " con una compra en marcha" or "")
         CancelPlan()
         if pending and pending.commodity and AH().CancelCommoditiesPurchase then AH().CancelCommoditiesPurchase() end
         wipe(queue)

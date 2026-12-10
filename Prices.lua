@@ -5,16 +5,13 @@
 local ADDON, ns = ...
 local L = ns.L
 
-local Log = ns.Log or function() end
 local live = {}    -- id de objeto -> precio unitario exacto de la lista de subastas (cobre)
 local scanned = {} -- id de objeto -> precio mínimo del escaneo rápido de esta visita
 ns.live, ns.scanned = live, scanned
 
--- Precio unitario en cobre, o nil si no se sabe; también de dónde sale
--- ("vivo" o "escaneo").
+-- Precio unitario en cobre (el exacto si ya se ha comprobado), o nil si no se sabe.
 function ns.UnitPrice(itemID)
-    if live[itemID] then return live[itemID], "vivo" end
-    if scanned[itemID] then return scanned[itemID], "escaneo" end
+    return live[itemID] or scanned[itemID]
 end
 
 -- El ranking se guarda unos segundos: la tira lo pide en cada dibujo.
@@ -50,14 +47,6 @@ function ns.Rank()
     end
     table.sort(rows, function(a, b) return a.perFavor < b.perFavor end)
     cache, cachedAt = rows, now
-    local parts = {}
-    for i = 1, math.min(5, #rows) do
-        local r = rows[i]
-        parts[i] = string.format("%d) cajón %d=%d(%s) + %dx%d=%d(%s) -> %d/Favor", i, r.crate.id, r.crateCost,
-            select(2, ns.UnitPrice(r.crate.id)), r.fill.qty, r.fill.id, r.fillCost, select(2, ns.UnitPrice(r.fill.id)),
-            math.floor(r.perFavor))
-    end
-    Log("ranking: %d cajones, nivel %d. %s", #rows, level, table.concat(parts, " | "))
     return rows
 end
 

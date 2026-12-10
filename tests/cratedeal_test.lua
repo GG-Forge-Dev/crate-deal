@@ -391,20 +391,6 @@ T["si el precio sube pregunta otra vez antes de pagar"] = function(ns, WOW)
     assert(Last("confirm") and Last("confirm")[2] == CRATE, "al aceptar paga el precio nuevo")
 end
 
-T["el registro temporal apunta la compra"] = function(ns, WOW)
-    Setup(ns, WOW)
-    local strip = OpenAH(WOW)
-    Settle(WOW)
-    strip.rows[1].buy:Click()
-    WOW.advance(0.1)
-    Popup(WOW, true)
-    local found
-    for _, line in ipairs(ns.db.log or {}) do
-        if line:find("StartCommoditiesPurchase", 1, true) then found = true end
-    end
-    assert(found, "el registro debería tener la compra")
-end
-
 T["la pestaña lateral enseña y oculta la tira"] = function(ns, WOW)
     Setup(ns, WOW)
     local strip = OpenAH(WOW)

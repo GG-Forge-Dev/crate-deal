@@ -6,13 +6,23 @@ Hay dos, porque las normas no son iguales:
 
 Sustituye el texto entre corchetes. Va en inglés (es el idioma que más se lee en las dos webs); la línea de idiomas avisa de que el addon está en español y portugués.
 
+## Datos de la ficha (CurseForge y Wago)
+
+- **Título:** CrateDeal - Waylaid Crates & Merchant's Favor
+- **Resumen:** Cheapest Waylaid Crate per Merchant's Favor, bought at the auction house in two confirmed steps. Real prices, no Auctionator needed, lightweight.
+- **Categoría:** Auction & Economy.
+- **Licencia:** MIT.
+- **Logo:** `docs/logo.png` (400×400).
+
 ## CurseForge
 
 ---
 
 A free addon for **World of Warcraft Forever**, made by [GG Forge](https://gg-forge.com/en/?ref=cratedeal).
 
-Which **Waylaid Crate** gives **Merchant's Favor** for the least gold, and buy it in two clicks at the auction house.
+Which **Waylaid Crate** gives **Merchant's Favor** for the least gold, and buy it with its fill at the auction house in two confirmed steps. Real auction house prices, charged exactly as the server does; no Auctionator or other addon needed.
+
+*Español: Cajón arrebatado, Favor de mercader.*
 
 ## How it works
 
