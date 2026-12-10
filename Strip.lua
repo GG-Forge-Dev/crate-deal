@@ -81,7 +81,7 @@ end
 local function CreateStrip()
     local parent = _G.AuctionHouseFrame or UIParent
     local f = CreateFrame("Frame", ADDON .. "Strip", parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    f:SetSize(280, 22 + ROWS * ROW_H + 26)
+    f:SetSize(340, 22 + ROWS * ROW_H + 26)
     if parent == UIParent then f:SetPoint("CENTER") else f:SetPoint("TOPLEFT", parent, "TOPRIGHT", 4, 0) end
     f:SetFrameStrata("HIGH")
     f:EnableMouse(true)
@@ -112,14 +112,13 @@ local function CreateStrip()
 
     f.rows = {}
     for i = 1, ROWS do f.rows[i] = CreateRow(f, i) end
+    Brand.AddLogo(f, 0.06)
+    local credit = Brand.AddCredit(f)
     f.status = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    f.status:SetPoint("BOTTOMLEFT", 8, 8)
-    f.status:SetPoint("RIGHT", f, "CENTER", 10, 0)
+    f.status:SetPoint("BOTTOMLEFT", 8, 9)
+    f.status:SetPoint("RIGHT", credit, "LEFT", -6, 0) -- nunca debajo del crédito
     f.status:SetJustifyH("LEFT")
     f.status:SetWordWrap(false)
-
-    Brand.AddLogo(f, 0.06)
-    Brand.AddCredit(f)
     f:Hide() -- ShowStrip la enseña y así carga el logo
     return f
 end
