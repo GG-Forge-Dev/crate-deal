@@ -12,6 +12,8 @@
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\CrateDeal\Media\Icon
 ## X-Website: https://gg-forge.com
+## X-Curse-Project-ID: 1866015
+## X-Wago-ID: j6jAV5NR
 ## X-License: MIT
 ## SavedVariablesPerCharacter: CrateDealDB
 ## AllowLoadGameType: camelot
