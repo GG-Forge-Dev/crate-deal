@@ -26,5 +26,5 @@ Lo marcado **(tú)** lo hace Stiven: crear proyectos, iniciar sesión y guardar 
 3. `gh run watch <id> -R GG-Forge-Dev/nombre-addon --exit-status` y comprobar en el log que salen las líneas `Uploading ... Success!` de CurseForge y Wago.
 
 ## 5. Después de publicar
-- Añadir el addon a la lista de addons de la web de GG Forge.
+- Cuando CurseForge lo apruebe, comprobar que sale en el perfil de autor: https://www.curseforge.com/members/gg_forge/projects (la web de GG Forge no tiene lista de addons).
 - Si tienes activado el programa de recompensas de CurseForge, el proyecto nuevo entra solo. Revísalo en la web de autores.

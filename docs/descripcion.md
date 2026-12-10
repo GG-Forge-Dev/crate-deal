@@ -41,7 +41,7 @@ Nothing runs outside the auction house. No background timers, and 3 requests ins
 
 ## More from GG Forge
 
-More free addons for WoW Forever and other projects at **[gg-forge.com](https://gg-forge.com/en/?ref=cratedeal)**.
+More free addons for WoW Forever: **[all GG Forge addons on CurseForge](https://www.curseforge.com/members/gg_forge/projects)**.
 
 Source code: https://github.com/GG-Forge-Dev/crate-deal
 
