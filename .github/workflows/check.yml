@@ -1,0 +1,21 @@
+# Comprueba el addon en cada push y pull request: sintaxis de Lua 5.1 y los
+# tests fuera del juego (en inglés, español y portugués).
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-fund --no-audit
+        working-directory: tools
+      - run: node tools/check.js
+      - run: node tools/test.js

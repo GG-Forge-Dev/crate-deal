@@ -1,0 +1,29 @@
+# CrateDeal
+
+[Español](README.es.md)
+
+Addon for WoW Forever (client 1.60, Interface 16001), made by [GG Forge](https://gg-forge.com/en/?ref=cratedeal). In English, Spanish and Portuguese.
+
+Which Waylaid Crate gives Merchant's Favor for the least gold, and buy it in two clicks.
+
+## Usage
+- Open the auction house: a small list next to it shows the 5 crates with the cheapest gold per Favor (crate + cheapest fill) for your level.
+- First click on a row buys the crate, second click buys the fill you are missing (what you already carry is subtracted). If the price went up since it was checked, it asks for another click.
+- Crate tooltips show the gold per Favor and the rank.
+- `/cratedeal` at the auction house: show or hide the list. Elsewhere: the 3 cheapest crates in chat. Also `/cajones` (Spanish) and `/caixas` (Portuguese).
+
+Prices come from your last [Auctionator](https://www.curseforge.com/wow/addons/auctionator) scan; at the auction house only the crates on the list and their fill are checked live.
+
+## Lightweight
+Nothing runs outside the auction house except one tooltip line on crates. No background timers, no full auction house scan.
+
+## Credits
+Crate fill lists from [WaylaidFavorTooltip](https://github.com/liamcooper/WaylaidFavorTooltip) (MIT), see `THIRD_PARTY_NOTICES.md`.
+
+## Development
+```
+cd tools && npm ci && cd ..
+node tools/check.js
+node tools/test.js
+```
+Releases are published by pushing a `vX.Y.Z` tag (see `docs/publicar.md`).

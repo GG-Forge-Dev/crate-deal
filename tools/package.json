@@ -1,0 +1,13 @@
+{
+  "name": "addon-tools",
+  "private": true,
+  "description": "Pruebas del addon fuera del juego. No se publica con el addon.",
+  "scripts": {
+    "check": "node check.js",
+    "test": "node test.js"
+  },
+  "devDependencies": {
+    "fengari": "0.1.4",
+    "luaparse": "0.3.1"
+  }
+}

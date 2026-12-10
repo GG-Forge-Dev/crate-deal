@@ -1,0 +1,15 @@
+package-as: CrateDeal
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - README.md
+  - README.es.md
+  - CHANGELOG.md
+  - CLAUDE.md
+  - docs
+  - scripts
+  - tests
+  - tools

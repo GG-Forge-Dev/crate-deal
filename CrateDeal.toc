@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: CrateDeal
+## Notes: Which Waylaid Crate gives Merchant's Favor for the least gold, and buy it in two clicks at the auction house.
+## Notes-esES: Qué Cajón arrebatado da el Favor de mercader más barato, y comprarlo con dos clics en la subasta.
+## Notes-esMX: Qué Cajón arrebatado da el Favor de mercader más barato, y comprarlo con dos clics en la subasta.
+## Notes-ptBR: Qual Waylaid Crate dá o Favor do Mercador mais barato, e comprá-la com dois cliques no leilão.
+## Author: GG Forge
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\CrateDeal\Media\Icon
+## X-Website: https://gg-forge.com
+## X-License: MIT
+## SavedVariablesPerCharacter: CrateDealDB
+## OptionalDeps: Auctionator
+## AllowLoadGameType: camelot
+
+Locales.lua
+Brand.lua
+Data.lua
+Prices.lua
+Buy.lua
+Strip.lua
+Core.lua
