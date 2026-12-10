@@ -4,6 +4,7 @@
 -- que abres la subasta.
 local ADDON, ns = ...
 local L, Brand = ns.L, ns.Brand
+local Log = ns.Log or function() end
 
 local ROWS = 5
 local ROW_H = 20
@@ -110,6 +111,11 @@ local function CreateStrip()
         ns.Print(L.HIDDEN)
     end)
 
+    f.refresh = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.refresh:SetSize(96, 16)
+    f.refresh:SetPoint("RIGHT", close, "LEFT", 0, 0)
+    f.refresh:SetScript("OnClick", function() ns.Refresh() end)
+
     f.rows = {}
     for i = 1, ROWS do f.rows[i] = CreateRow(f, i) end
     Brand.AddLogo(f, 0.06)
@@ -126,7 +132,16 @@ end
 local function Draw()
     if not strip or not strip:IsShown() then return end
     local shown, total = ns.Shown()
+    -- Primero se piden los precios que faltan: así "ocupado" ya los cuenta.
     local check = {}
+    for _, row in ipairs(shown) do
+        local id = ns.Step(row)
+        if id then check[#check + 1] = id end
+    end
+    ns.Check(check)
+    local busy = ns.Busy()
+    strip.refresh:SetEnabled(not busy)
+    strip.refresh:SetText(busy and L.REFRESHING or L.REFRESH)
     for i, r in ipairs(strip.rows) do
         local row = shown[i]
         r.row = row
@@ -145,14 +160,14 @@ local function Draw()
             else
                 r.buy:SetText(id == row.crate.id and L.BUY_CRATE or string.format(L.BUY_FILL, qty))
             end
-            r.buy:SetEnabled(id ~= nil and ns.Checked(id))
-            if id then check[#check + 1] = id end
+            r.buy:SetEnabled(id ~= nil and ns.Checked(id) and (not busy or raised ~= nil))
         end
     end
-    ns.Check(check)
     local status
     local step, steps = ns.Scanning()
-    if step then
+    if ns.Buying() then
+        status = L.BUYING
+    elseif step then
         status = string.format(L.SCANNING, step, steps)
     elseif total == 0 then
         status = L.NO_PRICES

@@ -30,6 +30,9 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(self, event, ...)
+    if event == "AUCTION_HOUSE_SHOW" or event == "AUCTION_HOUSE_CLOSED" then
+        if ns.Log then ns.Log("%s", event) end
+    end
     if event == "AUCTION_HOUSE_SHOW" then
         if not db.hidden then ns.ShowStrip() end
     elseif event == "AUCTION_HOUSE_CLOSED" then
@@ -43,6 +46,7 @@ events:SetScript("OnEvent", function(self, event, ...)
         CrateDealDB = CrateDealDB or {}
         db = CrateDealDB
         ns.db = db
+        if ns.LogStart then ns.LogStart(db) end
         ns.HookTooltip()
         self:UnregisterEvent("ADDON_LOADED")
         for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_UP" }) do
@@ -61,6 +65,9 @@ SlashCmdList.CRATEDEAL = function(msg)
     msg = strlower(strtrim(msg or ""))
     if msg == "?" or msg == "help" or msg == "ayuda" or msg == "ajuda" then
         ns.Print(L.HELP)
+    elseif msg == "log" and ns.Log then -- TEMPORAL, con Debug.lua
+        db.logChat = not db.logChat or nil
+        ns.Print("log en el chat: " .. (db.logChat and "sí" or "no") .. " (" .. #(db.log or {}) .. " líneas)")
     elseif _G.AuctionHouseFrame and AuctionHouseFrame:IsShown() then
         db.hidden = ns.StripShown() or nil
         if db.hidden then ns.HideStrip() else ns.ShowStrip() end

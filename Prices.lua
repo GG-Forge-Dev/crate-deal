@@ -5,23 +5,25 @@
 local ADDON, ns = ...
 local L = ns.L
 
+local Log = ns.Log or function() end
 local live = {} -- id de objeto -> precio unitario comprobado en la subasta (cobre)
 ns.live = live
 
 -- Precio unitario en cobre, o nil si no se sabe.
 local FRESH = 12 * 3600
 
+-- Devuelve también de dónde sale: "vivo", "escaneo", "auctionator" o "viejo".
 function ns.UnitPrice(itemID)
-    if live[itemID] then return live[itemID] end
+    if live[itemID] then return live[itemID], "vivo" end
     local db = ns.db
     local scanned = db and db.prices and db.prices[itemID]
-    if scanned and GetServerTime() - (db.scanned or 0) < FRESH then return scanned end
+    if scanned and GetServerTime() - (db.scanned or 0) < FRESH then return scanned, "escaneo" end
     local api = _G.Auctionator and Auctionator.API and Auctionator.API.v1
     if api and api.GetAuctionPriceByItemID then
         local ok, price = pcall(api.GetAuctionPriceByItemID, ADDON, itemID)
-        if ok and type(price) == "number" and price > 0 then return price end
+        if ok and type(price) == "number" and price > 0 then return price, "auctionator" end
     end
-    return scanned
+    return scanned, scanned and "viejo" or nil
 end
 
 -- El ranking se guarda unos segundos: el tooltip lo pide en cada refresco.
@@ -54,6 +56,14 @@ function ns.Rank()
     end
     table.sort(rows, function(a, b) return a.perFavor < b.perFavor end)
     cache, cachedAt = rows, now
+    local parts = {}
+    for i = 1, math.min(5, #rows) do
+        local r = rows[i]
+        parts[i] = string.format("%d) cajón %d=%d(%s) + %dx%d=%d(%s) -> %d/Favor", i, r.crate.id, r.crateCost,
+            select(2, ns.UnitPrice(r.crate.id)), r.fill.qty, r.fill.id, r.fillCost, select(2, ns.UnitPrice(r.fill.id)),
+            math.floor(r.perFavor))
+    end
+    Log("ranking: %d cajones, nivel %d. %s", #rows, level, table.concat(parts, " | "))
     return rows
 end
 

@@ -18,6 +18,7 @@ function GetLocale() return WOW.locale end
 function GetServerTime() return WOW.now end
 function InCombatLockdown() return false end
 function GetTime() return WOW.now end
+function date() return "00:00:00" end
 -- Personaje y bolsas que los tests pueden cambiar.
 WOW.level, WOW.bags = 60, {}
 function UnitLevel() return WOW.level end
