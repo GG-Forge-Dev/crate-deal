@@ -17,7 +17,7 @@ Which **Waylaid Crate** gives **Merchant's Favor** for the least gold, and buy i
 ## How it works
 
 1. Open the auction house: a small list next to it shows the 5 crates with the cheapest gold per Favor for your level (crate + cheapest fill).
-2. Click a row once to buy the crate, again to buy the fill you are missing. What you already carry is subtracted, and if the price went up it asks for another click.
+2. Click **Buy** on a row: it asks "(1/2) Buy 1x crate?" and then "(2/2) Buy 10x fill?". What you already have, even in the mail, is subtracted; if the price went up, it asks again.
 3. Crate tooltips show the gold per Favor and the rank, anywhere.
 
 No other addon needed: opening the auction house runs a quick 3-request scan (Auctionator prices are used too if you have it). Only the listed crates and their fill are then checked live.

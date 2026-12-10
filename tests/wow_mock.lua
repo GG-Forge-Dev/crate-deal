@@ -27,6 +27,11 @@ C_Item = {
     GetItemNameByID = function(id) return "Item " .. id end,
 }
 function GameTooltip_Hide() end
+CANCEL = "Cancel"
+-- Ventanas de confirmación: la última abierta queda en WOW.popup.
+StaticPopupDialogs = {}
+function StaticPopup_Show(name, text) WOW.popup = { name = name, text = text } end
+function StaticPopup_Hide(name) if WOW.popup and WOW.popup.name == name then WOW.popup = nil end end
 BackdropTemplateMixin = {}
 UISpecialFrames = {}
 SlashCmdList = {}

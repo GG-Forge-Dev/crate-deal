@@ -1,6 +1,6 @@
 -- La tira pegada a la subasta: los cajones más baratos por punto de Favor y un
--- botón por fila. Primer clic: compra el cajón. Segundo clic: el relleno que
--- falta (descontando lo que ya llevas en las bolsas). Se crea la primera vez
+-- botón por fila que compra el cajón y el relleno que falta, confirmando cada
+-- paso en una ventana (1/2, 2/2). Se crea la primera vez
 -- que abres la subasta.
 local ADDON, ns = ...
 local L, Brand = ns.L, ns.Brand
@@ -50,8 +50,8 @@ end
 local function OnBuyClick(self)
     local row = self:GetParent().row
     if not row then return end
-    local id, qty = ns.Step(row)
-    if id then ns.Buy(id, qty) end
+    Log("clic en la fila: cajón %d", row.crate.id)
+    ns.StartPlan(row)
 end
 
 local function CreateRow(f, i)
@@ -148,19 +148,16 @@ local function Draw()
         r:SetShown(row ~= nil)
         if row then
             r.icon:SetTexture((C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(row.crate.id))
-                or "Interface\\Icons\\INV_Crate_04")
+                or "Interface\\Icons\\INV_Crate_07")
             r.name:SetText(ns.CrateName(row.crate))
             r.price:SetText(string.format(L.PER_FAVOR, ns.Money(row.perFavor)))
             local id, qty = ns.Step(row)
-            local raised = id and ns.Raised(id)
             if not id then
                 r.buy:SetText(L.READY)
-            elseif raised then
-                r.buy:SetText(string.format(L.PAY, ns.Money(raised)))
             else
-                r.buy:SetText(id == row.crate.id and L.BUY_CRATE or string.format(L.BUY_FILL, qty))
+                r.buy:SetText(id == row.crate.id and L.BUY or string.format(L.BUY_FILL, qty))
             end
-            r.buy:SetEnabled(id ~= nil and ns.Checked(id) and (not busy or raised ~= nil))
+            r.buy:SetEnabled(id ~= nil and ns.Checked(id) and not busy)
         end
     end
     local status
@@ -224,7 +221,7 @@ local function CreateTab()
     })
     b:SetBackdropColor(0.08, 0.06, 0.03, 0.95)
     local crate = b:CreateTexture(nil, "ARTWORK")
-    crate:SetTexture("Interface\\Icons\\INV_Crate_04")
+    crate:SetTexture("Interface\\Icons\\INV_Crate_07")
     crate:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     crate:SetSize(30, 30)
     crate:SetPoint("CENTER", 1, 0)

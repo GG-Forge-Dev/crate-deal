@@ -8,7 +8,7 @@ Which Waylaid Crate gives Merchant's Favor for the least gold, and buy it in two
 
 ## Usage
 - Open the auction house: a small list next to it shows the 5 crates with the cheapest gold per Favor (crate + cheapest fill) for your level.
-- First click on a row buys the crate, second click buys the fill you are missing (what you already carry is subtracted). If the price went up since it was checked, it asks for another click.
+- **Buy** on a row: a window asks "(1/2) Buy 1x crate for X?" and then "(2/2) Buy 10x fill for Y?". What you already have (bags, bank, and what you bought that is still in the mail) is subtracted. If the price went up, it asks again.
 - Crate tooltips show the gold per Favor and the rank.
 - Minimap icon (also picked up by MinimapButtonButton and similar): click for the 3 cheapest crates, or to show or hide the list at the auction house. `/cratedeal minimap` hides it.
 - **Refresh** scans prices again; the list does nothing while it is updating, and it refreshes by itself after every purchase.

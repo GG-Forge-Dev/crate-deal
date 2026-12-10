@@ -19,11 +19,19 @@ local function Setup(ns, WOW, p)
         assert(caller == ADDON_NAME, "Auctionator pide el nombre del addon")
         return prices[id]
     end } } }
-    ah = { calls = {}, commodities = {} }
+    ah = { calls = {}, commodities = {}, items = {}, answered = {} }
     local function Log(...) ah.calls[#ah.calls + 1] = { ... } end
     ah.IsThrottledMessageSystemReady = function() return true end
     ah.MakeItemKey = function(id) return { itemID = id } end
-    ah.SendSearchQuery = function(key) Log("search", key.itemID); ah.asked = key.itemID end
+    ah.SendSearchQuery = function(key)
+        Log("search", key.itemID)
+        ah.asked, ah.answered[key.itemID] = key.itemID, nil
+    end
+    ah.HasSearchResults = function(key) return ah.answered[key.itemID] == true end
+    ah.GetItemKeyInfo = function(key) return { isCommodity = ah.items[key.itemID] == nil } end
+    ah.GetNumItemSearchResults = function(key) return #(ah.items[key.itemID] or {}) end
+    ah.GetItemSearchResultInfo = function(key, i) return ah.items[key.itemID][i] end
+    ah.PlaceBid = function(auctionID, price) Log("bid", auctionID, price) end
     ah.GetNumCommoditySearchResults = function(id) return #(ah.commodities[id] or {}) end
     ah.GetCommoditySearchResultInfo = function(id, i) return ah.commodities[id][i] end
     ah.StartCommoditiesPurchase = function(id, qty) Log("start", id, qty) end
@@ -38,7 +46,10 @@ local function Setup(ns, WOW, p)
     -- Escaneo rápido reciente y vacío: estos tests usan los precios de Auctionator.
     ns.db.prices, ns.db.scanned = {}, GetServerTime()
     if AuctionHouseFrame then AuctionHouseFrame:Hide() end
+    -- Se olvidan las compras de otros tests que "siguen en el correo".
+    for id in pairs(ns.WANTED) do WOW.bags[id] = 1e6; ns.Count(id) end
     WOW.level, WOW.bags = 60, {}
+    WOW.popup = nil
     ns.InvalidateRank()
     WOW.advance(30) -- se vacían los temporizadores pendientes
 end
@@ -72,9 +83,13 @@ local function Settle(WOW)
             WOW.advance(0.2)
         elseif ah.asked then
             local id = ah.asked
-            ah.asked = nil
-            ah.commodities[id] = ah.commodities[id] or { { unitPrice = prices[id] or 1000, quantity = 100 } }
-            WOW.fire("COMMODITY_SEARCH_RESULTS_UPDATED", id)
+            ah.asked, ah.answered[id] = nil, true
+            if ah.items[id] then
+                WOW.fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = id })
+            else
+                ah.commodities[id] = ah.commodities[id] or { { unitPrice = prices[id] or 1000, quantity = 100 } }
+                WOW.fire("COMMODITY_SEARCH_RESULTS_UPDATED", id)
+            end
             WOW.advance(0.2)
         else
             return
@@ -87,6 +102,15 @@ local function Count(kind)
     local n = 0
     for _, c in ipairs(ah.calls) do if c[1] == kind then n = n + 1 end end
     return n
+end
+
+-- Clic en un botón de la ventana de confirmación abierta.
+local function Popup(WOW, accept)
+    local p = WOW.popup
+    assert(p, "debería haber una ventana de confirmación")
+    WOW.popup = nil
+    local d = StaticPopupDialogs[p.name]
+    if accept then d.OnAccept() else d.OnCancel(nil, nil, "clicked") end
 end
 
 local function OpenAH(WOW)
@@ -182,44 +206,112 @@ T["la tira sale al abrir la subasta y se va al cerrarla"] = function(ns, WOW)
     assert(not strip:IsShown(), "la tira se cierra con la subasta")
 end
 
-T["compra el cajón, vuelve a buscar los precios y después el relleno"] = function(ns, WOW)
+T["compra en dos pasos confirmados: 1/2 el cajón, 2/2 el relleno, y no repite el cajón"] = function(ns, WOW)
     Setup(ns, WOW)
     local strip = OpenAH(WOW)
     local row = strip.rows[1]
     assert(not row.buy:IsEnabled(), "sin precio real todavía no se puede comprar")
     ah.commodities[CRATE] = { { unitPrice = 1400, quantity = 3 } }
     Settle(WOW)
-    assert(row.buy:IsEnabled() and row.buy:GetText() == ns.L.BUY_CRATE, "primer botón: el cajón")
+    assert(row.buy:IsEnabled() and row.buy:GetText() == ns.L.BUY, "botón Comprar")
     row.buy:Click()
+    WOW.advance(0.1)
+    assert(WOW.popup and WOW.popup.text:find("(1/2)", 1, true) and WOW.popup.text:find("1x", 1, true),
+        "primero pregunta por el cajón: " .. tostring(WOW.popup and WOW.popup.text))
+    assert(not Last("start"), "no compra nada sin confirmar")
+    assert(not row.buy:IsEnabled() and strip.status:GetText() == ns.L.BUYING, "mientras compra no deja hacer nada")
+    Popup(WOW, true)
     local start = Last("start")
     assert(start and start[2] == CRATE and start[3] == 1, "compra 1 cajón")
-    WOW.advance(0.2)
-    assert(not row.buy:IsEnabled() and strip.status:GetText() == ns.L.BUYING, "mientras compra no deja hacer nada")
     WOW.fire("COMMODITY_PRICE_UPDATED", 1400, 1400)
     assert(Last("confirm") and Last("confirm")[2] == CRATE, "si el precio no ha subido, confirma solo")
     local scans = Count("keys")
-    WOW.bags[CRATE], WOW.bags[GOLD_BAR] = 1, 4 -- ya tienes el cajón y 4 barras
-    WOW.fire("COMMODITY_PURCHASE_SUCCEEDED")
-    assert(WOW.lastPrint():find(string.format(ns.L.BOUGHT, 1, "Item " .. CRATE, ""):sub(1, 10), 1, true), "avisa de la compra")
-    assert(Count("keys") == scans + 1, "después de comprar vuelve a escanear los precios")
-    WOW.advance(0.2)
-    assert(not row.buy:IsEnabled() and not strip.refresh:IsEnabled(), "mientras actualiza no deja hacer nada")
-
+    WOW.fire("COMMODITY_PURCHASE_SUCCEEDED") -- el cajón va al correo: las bolsas no cambian
     ah.commodities[GOLD_BAR] = { { unitPrice = 1500, quantity = 2 }, { unitPrice = 1600, quantity = 50 } }
     Settle(WOW)
-    assert(Last("search")[2] ~= CRATE, "busca el precio del relleno")
-    assert(row.buy:IsEnabled() and row.buy:GetText() == string.format(ns.L.BUY_FILL, 6), "segundo botón: las 6 barras que faltan")
-    row.buy:Click()
+    WOW.advance(0.1)
+    assert(Last("search")[2] == GOLD_BAR, "busca el precio fresco del relleno")
+    assert(WOW.popup and WOW.popup.text:find("(2/2)", 1, true) and WOW.popup.text:find("10x", 1, true),
+        "después pregunta por el relleno: " .. tostring(WOW.popup and WOW.popup.text))
+    Popup(WOW, true)
     start = Last("start")
-    assert(start[2] == GOLD_BAR and start[3] == 6, "compra solo lo que falta")
-    WOW.fire("COMMODITY_PRICE_UPDATED", 1567, 2 * 1500 + 4 * 1600)
+    assert(start[2] == GOLD_BAR and start[3] == 10, "compra las 10 barras")
+    WOW.fire("COMMODITY_PRICE_UPDATED", 1590, 2 * 1500 + 8 * 1600)
     assert(Last("confirm")[2] == GOLD_BAR, "confirma el relleno")
-    scans = Count("keys")
-    WOW.bags[GOLD_BAR] = 10
     WOW.fire("COMMODITY_PURCHASE_SUCCEEDED")
-    assert(Count("keys") == scans + 1, "después del relleno también actualiza")
+    assert(Count("keys") == scans + 1, "al terminar vuelve a escanear los precios")
     Settle(WOW)
-    assert(strip.refresh:IsEnabled(), "al terminar se puede volver a usar")
+    local starts = 0
+    for _, c in ipairs(ah.calls) do if c[1] == "start" and c[2] == CRATE then starts = starts + 1 end end
+    assert(starts == 1, "solo un cajón")
+    for _, r in ipairs(strip.rows) do
+        if r.row and r.row.crate.id == CRATE then
+            assert(r.buy:GetText() == ns.L.READY and not r.buy:IsEnabled(),
+                "con el cajón y el relleno en el correo la fila está lista, no vuelve a comprar")
+        end
+    end
+end
+
+T["si ya tienes medio relleno solo compra lo que falta"] = function(ns, WOW)
+    Setup(ns, WOW)
+    WOW.bags[CRATE], WOW.bags[GOLD_BAR] = 1, 4
+    local strip = OpenAH(WOW)
+    Settle(WOW)
+    local row
+    for _, r in ipairs(strip.rows) do if r.row and r.row.crate.id == CRATE then row = r end end
+    assert(row.buy:GetText() == string.format(ns.L.BUY_FILL, 6), "el botón dice las 6 que faltan")
+    row.buy:Click()
+    WOW.advance(0.1)
+    assert(WOW.popup.text:find("(1/1)", 1, true) and WOW.popup.text:find("6x", 1, true), "un solo paso: 6 barras")
+end
+
+T["cancelar en la ventana no compra nada"] = function(ns, WOW)
+    Setup(ns, WOW)
+    local strip = OpenAH(WOW)
+    Settle(WOW)
+    strip.rows[1].buy:Click()
+    WOW.advance(0.1)
+    Popup(WOW, false)
+    WOW.advance(0.2)
+    assert(not Last("start"), "no ha comprado")
+    assert(strip.rows[1].buy:IsEnabled() and not ns.Buying(), "la tira vuelve a funcionar")
+end
+
+T["un cajón que no es mercancía se compra con PlaceBid"] = function(ns, WOW)
+    Setup(ns, WOW)
+    ah.items[CRATE] = { { auctionID = 77, buyoutAmount = 1400, quantity = 1 } }
+    local strip = OpenAH(WOW)
+    Settle(WOW)
+    strip.rows[1].buy:Click()
+    WOW.advance(0.1)
+    Popup(WOW, true)
+    assert(Last("bid") and Last("bid")[2] == 77 and Last("bid")[3] == 1400, "puja por la subasta más barata")
+    WOW.advance(1.1) -- la subasta no avisa: si no hay error, está comprado
+    Settle(WOW)
+    WOW.advance(0.1)
+    assert(WOW.popup and WOW.popup.text:find("(2/2)", 1, true), "pasa al relleno")
+end
+
+T["si la subasta no avisa de los resultados, los lee igual"] = function(ns, WOW)
+    Setup(ns, WOW)
+    local strip = OpenAH(WOW)
+    local id = ah.asked
+    assert(id, "ha pedido un precio")
+    ah.asked, ah.answered[id] = nil, true
+    ah.commodities[id] = { { unitPrice = 1400, quantity = 5 } }
+    WOW.advance(0.6) -- sin evento
+    assert(ns.Checked(id), "lo ha leído mirando por su cuenta")
+    assert(strip.status:GetText() ~= nil)
+end
+
+T["si la subasta tira la petición, la vuelve a mandar"] = function(ns, WOW)
+    Setup(ns, WOW)
+    OpenAH(WOW)
+    local id = ah.asked
+    local before = Count("search")
+    WOW.fire("AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED")
+    WOW.advance(0.4)
+    assert(Count("search") == before + 1 and ah.asked == id, "repite la misma búsqueda")
 end
 
 T["Actualizar busca otra vez y bloquea la tira mientras tanto"] = function(ns, WOW)
@@ -242,20 +334,20 @@ T["Actualizar busca otra vez y bloquea la tira mientras tanto"] = function(ns, W
     assert(strip.refresh:IsEnabled() and row.buy:IsEnabled(), "al terminar todo vuelve a funcionar")
 end
 
-T["si el precio sube no paga sin otro clic"] = function(ns, WOW)
+T["si el precio sube pregunta otra vez antes de pagar"] = function(ns, WOW)
     Setup(ns, WOW)
     local strip = OpenAH(WOW)
-    local row = strip.rows[1]
     ah.commodities[CRATE] = { { unitPrice = 1400, quantity = 3 } }
     Settle(WOW)
-    row.buy:Click()
+    strip.rows[1].buy:Click()
+    WOW.advance(0.1)
+    Popup(WOW, true)
     WOW.fire("COMMODITY_PRICE_UPDATED", 3000, 3000)
     assert(not Last("confirm"), "no debe confirmar un precio más alto")
-    WOW.advance(0.2)
-    assert(row.buy:GetText():find(ns.L.PAY:sub(1, 4), 1, true), "el botón enseña el precio nuevo")
-    assert(row.buy:IsEnabled(), "el botón de pagar se puede pulsar")
-    row.buy:Click()
-    assert(Last("confirm") and Last("confirm")[2] == CRATE, "el segundo clic paga el precio nuevo")
+    WOW.advance(0.1)
+    assert(WOW.popup and WOW.popup.text:find("(1/2)", 1, true), "vuelve a preguntar con el precio nuevo")
+    Popup(WOW, true)
+    assert(Last("confirm") and Last("confirm")[2] == CRATE, "al aceptar paga el precio nuevo")
 end
 
 T["el registro temporal apunta la compra"] = function(ns, WOW)
@@ -263,6 +355,8 @@ T["el registro temporal apunta la compra"] = function(ns, WOW)
     local strip = OpenAH(WOW)
     Settle(WOW)
     strip.rows[1].buy:Click()
+    WOW.advance(0.1)
+    Popup(WOW, true)
     local found
     for _, line in ipairs(ns.db.log or {}) do
         if line:find("StartCommoditiesPurchase", 1, true) then found = true end
