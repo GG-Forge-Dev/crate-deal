@@ -20,7 +20,7 @@ Which **Waylaid Crate** gives **Merchant's Favor** for the least gold, and buy i
 2. Click a row once to buy the crate, again to buy the fill you are missing. What you already carry is subtracted, and if the price went up it asks for another click.
 3. Crate tooltips show the gold per Favor and the rank, anywhere.
 
-Prices come from your last Auctionator scan; only the listed crates and their fill are checked live.
+No other addon needed: opening the auction house runs a quick 3-request scan (Auctionator prices are used too if you have it). Only the listed crates and their fill are then checked live.
 
 ## Commands
 
@@ -28,7 +28,7 @@ Prices come from your last Auctionator scan; only the listed crates and their fi
 
 ## Lightweight
 
-Nothing runs outside the auction house except one tooltip line on crates. No background timers, no full auction house scan. English, Spanish and Portuguese.
+Nothing runs outside the auction house except one tooltip line on crates. No background timers, and 3 requests instead of a full auction house scan. English, Spanish and Portuguese.
 
 ## More from GG Forge
 

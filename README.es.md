@@ -12,10 +12,10 @@ Qué Cajón arrebatado da el Favor de mercader más barato, y comprarlo con dos 
 - El tooltip de cada cajón dice su coste por Favor y su puesto.
 - `/cajones` en la subasta: muestra u oculta la lista. En otro sitio: los 3 cajones más baratos en el chat. También `/cratedeal`.
 
-Los precios salen de tu último escaneo de [Auctionator](https://www.curseforge.com/wow/addons/auctionator); en la subasta solo se comprueban en vivo los cajones de la lista y su relleno.
+No necesita otro addon: al abrir la subasta, un escaneo rápido de 3 consultas saca el precio mínimo de cada cajón y relleno (si tienes [Auctionator](https://www.curseforge.com/wow/addons/auctionator), se usan sus precios cuando ese escaneo es viejo). Después solo se comprueban en vivo los cajones de la lista y su relleno.
 
 ## Ligero
-Fuera de la subasta no hace nada salvo una línea en el tooltip de los cajones. Sin temporizadores en segundo plano ni escaneos completos de la subasta.
+Fuera de la subasta no hace nada salvo una línea en el tooltip de los cajones. Sin temporizadores en segundo plano, y 3 consultas en vez de escanear la subasta entera.
 
 ## Créditos
 Listas de relleno de [WaylaidFavorTooltip](https://github.com/liamcooper/WaylaidFavorTooltip) (MIT), ver `THIRD_PARTY_NOTICES.md`.

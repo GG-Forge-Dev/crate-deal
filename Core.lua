@@ -3,9 +3,9 @@
 -- comprarlo con dos clics desde la subasta.
 --
 -- Rendimiento: nada corre fuera de la subasta salvo una línea en el tooltip de
--- los cajones. Los precios salen de Auctionator; en la subasta solo se
--- consultan los 5 cajones de la tira y su relleno. Sin OnUpdate ni temporizadores
--- repetitivos.
+-- los cajones. Al abrir la subasta, un escaneo rápido de 3 consultas da el precio
+-- mínimo de todo (o se usa Auctionator si lo tienes); después solo se consultan
+-- los 5 cajones de la tira y su relleno. Sin OnUpdate ni temporizadores repetitivos.
 local ADDON, ns = ...
 local L = ns.L
 
@@ -19,7 +19,7 @@ end
 -- Fuera de la subasta: los 3 mejores en el chat.
 local function PrintTop()
     local rank = ns.Rank()
-    if #rank == 0 then return ns.Print(ns.HasAuctionator() and L.NO_PRICES or L.NEED_AUCTIONATOR) end
+    if #rank == 0 then return ns.Print(L.NO_PRICES) end
     for i = 1, math.min(3, #rank) do
         local row = rank[i]
         ns.Print(string.format(L.TOP_LINE, i, ns.CrateName(row.crate), ns.Money(row.perFavor),

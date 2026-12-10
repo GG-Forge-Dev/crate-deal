@@ -29,8 +29,14 @@ local function Setup(ns, WOW, p)
     ah.StartCommoditiesPurchase = function(id, qty) Log("start", id, qty) end
     ah.ConfirmCommoditiesPurchase = function(id, qty) Log("confirm", id, qty) end
     ah.CancelCommoditiesPurchase = function() Log("cancel") end
+    ah.browse = {}
+    ah.SearchForItemKeys = function(keys) Log("keys", #keys) end
+    ah.GetBrowseResults = function() return ah.browse end
+    ah.HasFullBrowseResults = function() return true end
     C_AuctionHouse = ah
     WOW.fire("AUCTION_HOUSE_CLOSED")
+    -- Escaneo rápido reciente y vacío: estos tests usan los precios de Auctionator.
+    ns.db.prices, ns.db.scanned = {}, GetServerTime()
     if AuctionHouseFrame then AuctionHouseFrame:Hide() end
     WOW.level, WOW.bags = 60, {}
     ns.InvalidateRank()
@@ -79,13 +85,54 @@ T["solo salen los cajones de tu nivel"] = function(ns, WOW)
     assert(#rank == 1 and rank[1].crate.id == HERBS, "a nivel 15 no se pueden usar los cajones de experto")
 end
 
-T["sin Auctionator lo dice en vez de fallar"] = function(ns, WOW)
+T["sin Auctionator ni escaneo pide abrir la subasta"] = function(ns, WOW)
     Setup(ns, WOW)
     Auctionator = nil
     ns.InvalidateRank()
     assert(#ns.Rank() == 0, "sin precios no hay ranking")
     WOW.slash("/cratedeal")
-    assert(WOW.lastPrint():find(ns.L.NEED_AUCTIONATOR, 1, true), "debería pedir Auctionator")
+    assert(WOW.lastPrint():find(ns.L.NO_PRICES, 1, true), "debería pedir abrir la subasta")
+end
+
+T["sin Auctionator escanea la subasta en 3 consultas y guarda los precios"] = function(ns, WOW)
+    Setup(ns, WOW)
+    Auctionator = nil
+    ns.db.prices, ns.db.scanned = nil, nil
+    OpenAH(WOW)
+    local batches = 0
+    for _, c in ipairs(ah.calls) do if c[1] == "keys" then batches = batches + 1 end end
+    assert(batches == 1, "manda la primera tanda al abrir")
+    assert(not Last("search"), "los precios exactos esperan a que acabe el escaneo")
+    local answers = {
+        { itemKey = { itemID = CRATE }, minPrice = 1400, totalQuantity = 5 },
+        { itemKey = { itemID = GOLD_BAR }, minPrice = 1600, totalQuantity = 80 },
+        { itemKey = { itemID = 99999 }, minPrice = 1, totalQuantity = 1 }, -- otro objeto: se ignora
+    }
+    for _ = 1, 3 do
+        ah.browse = answers
+        WOW.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+        WOW.advance(0.2)
+    end
+    batches = 0
+    for _, c in ipairs(ah.calls) do if c[1] == "keys" then batches = batches + 1 end end
+    assert(batches == 3, "126 objetos = 3 consultas de 50, y no " .. batches)
+    assert(ns.db.prices[CRATE] == 1400 and ns.db.prices[GOLD_BAR] == 1600, "guarda los precios mínimos")
+    assert(ns.db.prices[99999] == nil, "solo guarda cajones y fardos")
+    local rank = ns.Rank()
+    assert(rank[1] and rank[1].crate.id == CRATE, "ranking con los precios del escaneo")
+    assert(Last("search"), "después comprueba en vivo lo que enseña la tira")
+end
+
+T["sin Auctionator el tooltip usa el último escaneo"] = function(ns, WOW)
+    Setup(ns, WOW)
+    Auctionator = nil
+    ns.db.prices = { [CRATE] = 1400, [GOLD_BAR] = 1600 }
+    ns.InvalidateRank()
+    local lines = {}
+    GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
+    GameTooltip.GetItem = function() return "x", "item:" .. CRATE end
+    GameTooltip:Fire("OnTooltipSetItem")
+    assert(lines[1] and lines[1]:find("1 ", 1, true), "línea con el puesto: " .. tostring(lines[1]))
 end
 
 T["fuera de la subasta el comando da los 3 mejores en el chat"] = function(ns, WOW)

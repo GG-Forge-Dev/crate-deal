@@ -1,4 +1,5 @@
--- La subasta: precio real de lo que enseña la tira y compra con un clic.
+-- La subasta: escaneo rápido de precios al abrirla, precio real de lo que
+-- enseña la tira y compra con un clic.
 -- Empezar una compra (StartCommoditiesPurchase, PlaceBid) necesita una
 -- pulsación del jugador, así que cada clic en "Comprar" compra una sola cosa:
 -- primero el cajón y después el relleno. La confirmación de una mercancía sí
@@ -10,6 +11,7 @@ local queue, queued = {}, {} -- ids pendientes de consultar
 local current                -- id que se está consultando
 local results = {}           -- id -> { commodity = bool, list = { { unit, qty, auctionID, buyout } } } (más barato primero)
 local pending                -- compra en curso: { id, qty, expected, commodity, before }
+local scan                   -- escaneo rápido en curso: { batches, i, waiting, prices }
 local raised                 -- el precio subió: { id, qty, total }; el siguiente clic paga
 
 local function AH() return _G.C_AuctionHouse end
@@ -23,13 +25,86 @@ local function Count(id)
 end
 ns.Count = Count
 
-local function Pump()
-    if current or #queue == 0 or not Ready() then return end
+local function Sorts()
+    local order = Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price or 0
+    return { { sortOrder = order, reverseSort = false } }
+end
+
+local Pump
+
+-- Fin del escaneo rápido: los precios mínimos se guardan para el tooltip y
+-- para la próxima vez.
+local function FinishScan()
+    local db = ns.db
+    db.prices, db.scanned = scan.prices, GetServerTime()
+    scan = nil
+    ns.InvalidateRank()
+    ns.Update()
+end
+
+-- Siguiente tanda del escaneo rápido (50 objetos por consulta).
+local function ScanNext()
+    if scan.waiting then return end
+    local batch = scan.batches[scan.i]
+    if not batch then return FinishScan() end
+    scan.waiting = scan.i
+    AH().SearchForItemKeys(batch, Sorts())
+    local i, s = scan.i, scan
+    C_Timer.After(10, function() -- si la subasta no contesta, se pasa a la siguiente tanda
+        if scan == s and s.waiting == i then
+            s.waiting, s.i = nil, i + 1
+            Pump()
+        end
+    end)
+    ns.Update()
+end
+
+-- Escaneo rápido: el precio mínimo de los 30 cajones y sus fardos en 3
+-- consultas (SearchForItemKeys con todos los ids). No se repite si el último
+-- tiene menos de 5 minutos.
+function ns.StartScan()
+    local db = ns.db
+    if scan or not AH() or not AH().SearchForItemKeys then return end
+    if db.scanned and GetServerTime() - db.scanned < 300 then return end
+    local batches, batch = {}, {}
+    for id in pairs(ns.WANTED) do
+        batch[#batch + 1] = AH().MakeItemKey(id)
+        if #batch == 50 then
+            batches[#batches + 1], batch = batch, {}
+        end
+    end
+    if #batch > 0 then batches[#batches + 1] = batch end
+    scan = { batches = batches, i = 1, prices = {} }
+    Pump()
+end
+
+function ns.Scanning() return scan and math.min(scan.i, #scan.batches), scan and #scan.batches end
+
+local function OnBrowseResults()
+    if not scan or not scan.waiting then return end
+    local ah = AH()
+    for _, r in ipairs(ah.GetBrowseResults() or {}) do
+        local id = r.itemKey and r.itemKey.itemID
+        if id and ns.WANTED[id] and r.minPrice and r.minPrice > 0 and (r.totalQuantity or 1) > 0 then
+            scan.prices[id] = r.minPrice
+        end
+    end
+    if ah.HasFullBrowseResults and not ah.HasFullBrowseResults() then
+        ah.RequestMoreBrowseResults()
+        return
+    end
+    scan.waiting, scan.i = nil, scan.i + 1
+    Pump()
+end
+
+function Pump()
+    if not Ready() then return end
+    if scan then return ScanNext() end -- primero el escaneo; luego los precios exactos
+    if current or #queue == 0 then return end
     local id = table.remove(queue, 1)
     queued[id] = nil
     current = id
-    local order = Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price or 0
-    AH().SendSearchQuery(AH().MakeItemKey(id), { { sortOrder = order, reverseSort = false } }, true)
+    AH().SendSearchQuery(AH().MakeItemKey(id), Sorts(), true)
     -- Si la subasta no contesta, se pasa al siguiente.
     C_Timer.After(5, function()
         if current == id then
@@ -147,7 +222,9 @@ local function Done(ok)
 end
 
 function ns.OnAuctionEvent(event, ...)
-    if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then
+    if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then
+        OnBrowseResults()
+    elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then
         OnCommodityResults(...)
     elseif event == "ITEM_SEARCH_RESULTS_UPDATED" then
         OnItemResults(...)
@@ -178,12 +255,12 @@ function ns.OnAuctionEvent(event, ...)
         wipe(queued)
         wipe(results)
         wipe(ns.live)
-        current, pending, raised = nil, nil, nil
+        current, pending, raised, scan = nil, nil, nil, nil
         ns.InvalidateRank()
     end
 end
 
-ns.AUCTION_EVENTS = { "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
+ns.AUCTION_EVENTS = { "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
     "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "COMMODITY_PRICE_UPDATED", "COMMODITY_PRICE_UNAVAILABLE",
     "COMMODITY_PURCHASE_SUCCEEDED", "COMMODITY_PURCHASE_FAILED", "AUCTION_HOUSE_SHOW_ERROR",
     "BAG_UPDATE_DELAYED", "AUCTION_HOUSE_CLOSED" }

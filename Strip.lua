@@ -152,8 +152,9 @@ local function Draw()
     end
     ns.Check(check)
     local status
-    if not ns.HasAuctionator() then
-        status = L.NEED_AUCTIONATOR
+    local step, steps = ns.Scanning()
+    if step then
+        status = string.format(L.SCANNING, step, steps)
     elseif total == 0 then
         status = L.NO_PRICES
     elseif ns.Checking() > 0 then
@@ -178,6 +179,7 @@ end
 function ns.ShowStrip()
     strip = strip or CreateStrip()
     strip:Show()
+    ns.StartScan()
     Draw()
 end
 

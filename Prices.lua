@@ -1,6 +1,7 @@
--- Precios y ranking. El precio de cada objeto sale del último escaneo de
--- Auctionator (al instante, sin consultas a la subasta); si la tira ya ha
--- comprobado en la subasta el precio real de un objeto, se usa ese.
+-- Precios y ranking. De más a menos fiable: el precio real que la tira ha
+-- comprobado en la subasta, el escaneo rápido de CrateDeal (si tiene menos de
+-- 12 horas), el último escaneo de Auctionator si lo tienes, y el escaneo
+-- rápido aunque sea viejo. Sin Auctionator funciona igual.
 local ADDON, ns = ...
 local L = ns.L
 
@@ -8,16 +9,19 @@ local live = {} -- id de objeto -> precio unitario comprobado en la subasta (cob
 ns.live = live
 
 -- Precio unitario en cobre, o nil si no se sabe.
+local FRESH = 12 * 3600
+
 function ns.UnitPrice(itemID)
     if live[itemID] then return live[itemID] end
+    local db = ns.db
+    local scanned = db and db.prices and db.prices[itemID]
+    if scanned and GetServerTime() - (db.scanned or 0) < FRESH then return scanned end
     local api = _G.Auctionator and Auctionator.API and Auctionator.API.v1
-    if not api or not api.GetAuctionPriceByItemID then return nil end
-    local ok, price = pcall(api.GetAuctionPriceByItemID, ADDON, itemID)
-    if ok and type(price) == "number" and price > 0 then return price end
-end
-
-function ns.HasAuctionator()
-    return _G.Auctionator ~= nil and Auctionator.API ~= nil and Auctionator.API.v1 ~= nil
+    if api and api.GetAuctionPriceByItemID then
+        local ok, price = pcall(api.GetAuctionPriceByItemID, ADDON, itemID)
+        if ok and type(price) == "number" and price > 0 then return price end
+    end
+    return scanned
 end
 
 -- El ranking se guarda unos segundos: el tooltip lo pide en cada refresco.
@@ -95,7 +99,7 @@ local function OnItemTooltip(tip, itemID)
             return
         end
     end
-    tip:AddLine(ns.HasAuctionator() and L.TIP_NO_PRICE or L.NEED_AUCTIONATOR, 0.6, 0.6, 0.6)
+    tip:AddLine(L.TIP_NO_PRICE, 0.6, 0.6, 0.6)
 end
 
 function ns.HookTooltip()
