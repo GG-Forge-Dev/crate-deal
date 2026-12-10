@@ -42,7 +42,7 @@ local function Setup(ns, WOW, p)
     if AuctionHouseFrame then AuctionHouseFrame:Hide() end
     -- Se olvidan las compras de otros tests que "siguen en el correo".
     for id in pairs(ns.WANTED) do WOW.bags[id] = 1e6; ns.Count(id) end
-    WOW.level, WOW.bags = 60, {}
+    WOW.level, WOW.bags, WOW.money = 60, {}, 1e9
     WOW.popup = nil
     ns.InvalidateRank()
     WOW.advance(30) -- se vacían los temporizadores pendientes
@@ -267,6 +267,41 @@ T["con un cajón sin relleno el botón compra solo el relleno"] = function(ns, W
     WOW.bags[GOLD_BAR] = 25 -- sobran 5
     local steps = ns.Steps(strip.rows[1].row)
     assert(#steps == 2 and steps[2].qty == 5, "con 5 de sobra, el siguiente relleno es de 5")
+end
+
+T["una mercancía se paga toda al precio del tramo más caro"] = function(ns, WOW)
+    Setup(ns, WOW)
+    OpenAH(WOW)
+    ah.commodities[GOLD_BAR] = { { unitPrice = 435, quantity = 10 }, { unitPrice = 590, quantity = 50 } }
+    Settle(WOW)
+    ns.Check({ GOLD_BAR })
+    Settle(WOW)
+    local total, enough = ns.Quote(GOLD_BAR, 20)
+    assert(enough and total == 20 * 590, "20 x 590 como cobra el servidor, y no " .. tostring(total))
+    assert(ns.Quote(GOLD_BAR, 5) == 5 * 435, "si basta el primer tramo, a su precio")
+    ns.InvalidateRank()
+    assert(ns.Rank()[1].fillCost == 10 * 435, "el ranking usa el precio exacto del relleno")
+end
+
+T["sin oro suficiente no pregunta ni compra"] = function(ns, WOW)
+    Setup(ns, WOW)
+    WOW.money = 100
+    local strip = OpenAH(WOW)
+    Settle(WOW)
+    strip.rows[1].buy:Click()
+    WOW.advance(0.1)
+    assert(not WOW.popup and not Last("start"), "no abre la ventana ni compra")
+    assert(WOW.lastPrint():find(ns.L.NO_GOLD, 1, true), "avisa de que no hay oro")
+end
+
+T["ocultar y volver a enseñar la lista no repite el escaneo"] = function(ns, WOW)
+    Setup(ns, WOW)
+    OpenAH(WOW)
+    Settle(WOW)
+    local scans = Count("keys")
+    ns.Tab():Click()
+    ns.Tab():Click()
+    assert(Count("keys") == scans, "los precios de esta visita siguen valiendo; para buscar otra vez, Actualizar")
 end
 
 T["cancelar en la ventana no compra nada"] = function(ns, WOW)

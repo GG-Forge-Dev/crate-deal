@@ -245,7 +245,7 @@ function ns.Tab() return tab end
 function ns.ShowStrip()
     strip = strip or CreateStrip()
     strip:Show()
-    ns.StartScan()
+    if not next(ns.scanned) then ns.StartScan() end -- una vez por visita; luego, Actualizar
     Draw()
 end
 

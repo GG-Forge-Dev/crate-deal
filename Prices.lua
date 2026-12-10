@@ -33,9 +33,12 @@ function ns.Rank()
         if cratePrice then
             local best, bestCost
             for _, fill in ipairs(crate.fills) do
+                -- Con el precio exacto, lo que cobraría el servidor por todo el relleno.
+                local exact, enough = ns.Quote(fill.id, fill.qty)
                 local p = ns.UnitPrice(fill.id)
-                if p and (not bestCost or p * fill.qty < bestCost) then
-                    best, bestCost = fill, p * fill.qty
+                local cost = (exact and enough) and exact or (p and p * fill.qty)
+                if cost and (not bestCost or cost < bestCost) then
+                    best, bestCost = fill, cost
                 end
             end
             if best then

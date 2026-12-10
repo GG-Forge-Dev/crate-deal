@@ -22,6 +22,8 @@ function date() return "00:00:00" end
 -- Personaje y bolsas que los tests pueden cambiar.
 WOW.level, WOW.bags = 60, {}
 function UnitLevel() return WOW.level end
+WOW.money = 1e9
+function GetMoney() return WOW.money end
 C_Item = {
     GetItemCount = function(id) return WOW.bags[id] or 0 end,
     GetItemNameByID = function(id) return "Item " .. id end,

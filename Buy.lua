@@ -275,7 +275,9 @@ function ns.Refresh()
     Refresh("botón")
 end
 
--- Coste real de comprar qty unidades (las más baratas primero) y si hay bastantes.
+-- Coste real de comprar qty unidades y si hay bastantes. Una mercancía se paga
+-- toda al precio del tramo más caro que hace falta (lo cobra así el servidor:
+-- 10 a 435 y 10 a 590 = 20 x 590); un objeto suelto, subasta a subasta.
 function ns.Quote(id, qty)
     local r = results[id]
     if not r then return nil, false end
@@ -283,7 +285,7 @@ function ns.Quote(id, qty)
     for _, l in ipairs(r.list) do
         local take = math.min(left, l.qty)
         total, left = total + take * l.unit, left - take
-        if left <= 0 then return total, true end
+        if left <= 0 then return r.commodity and qty * l.unit or total, true end
     end
     return total, false
 end
@@ -382,6 +384,7 @@ function AskStep()
     end
     plan.waiting = nil
     if not enough then return CancelPlan(L.NOT_ENOUGH) end
+    if GetMoney() < total then return CancelPlan(L.NO_GOLD) end
     plan.text = string.format(L.CONFIRM, plan.i, #plan.steps, step.qty, ns.ItemName(step.id) or "?", ns.Money(total))
     Log("plan: pregunta paso %d/%d: %dx %d por %d", plan.i, #plan.steps, step.qty, step.id, total)
     Popup(plan.text)
@@ -472,11 +475,13 @@ function ns.OnAuctionEvent(event, ...)
     if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then
         OnBrowseResults()
     elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" or event == "COMMODITY_SEARCH_RESULTS_ADDED" then
+        -- La subasta avisa dos veces por búsqueda: la segunda ya no hace falta.
         local id = ...
-        if ns.WANTED[id] then ReadCommodity(id) end
+        if ns.WANTED[id] and not (event == "COMMODITY_SEARCH_RESULTS_ADDED" and results[id]) then ReadCommodity(id) end
     elseif event == "ITEM_SEARCH_RESULTS_UPDATED" or event == "ITEM_SEARCH_RESULTS_ADDED" then
         local key = ...
-        if key and ns.WANTED[key.itemID] then ReadItem(key) end
+        local id = key and key.itemID
+        if id and ns.WANTED[id] and not (event == "ITEM_SEARCH_RESULTS_ADDED" and results[id]) then ReadItem(key) end
     elseif event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
         Pump()
     elseif event == "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" then
