@@ -190,6 +190,66 @@ function ns.Update()
     end)
 end
 
+-- Pestaña lateral en el borde derecho de la subasta: una caja del juego con
+-- el logo de GG Forge como marca. Enseña u oculta la tira. Va más abajo que la
+-- tira para no taparla (ni la pestaña de otros addons de cajones).
+local tab
+
+function ns.ToggleStrip()
+    local db = ns.db
+    db.hidden = ns.StripShown() or nil
+    Log("pestaña/comando: lista %s", db.hidden and "oculta" or "visible")
+    if db.hidden then ns.HideStrip() else ns.ShowStrip() end
+end
+
+local function TabTooltip(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(ADDON)
+    GameTooltip:AddLine(L.SUBTITLE, 1, 1, 1)
+    GameTooltip:AddLine(L.TAB_HINT, 0.8, 0.8, 0.8, true)
+    Brand.TooltipLine(GameTooltip)
+    GameTooltip:Show()
+end
+
+local function CreateTab()
+    local parent = _G.AuctionHouseFrame
+    local b = CreateFrame("Button", ADDON .. "Tab", parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    b:SetSize(40, 48)
+    b:SetPoint("TOPLEFT", parent, "TOPRIGHT", -2, -215)
+    b:SetBackdrop({
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    b:SetBackdropColor(0.08, 0.06, 0.03, 0.95)
+    local crate = b:CreateTexture(nil, "ARTWORK")
+    crate:SetTexture("Interface\\Icons\\INV_Crate_04")
+    crate:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    crate:SetSize(30, 30)
+    crate:SetPoint("CENTER", 1, 0)
+    local mark = b:CreateTexture(nil, "OVERLAY") -- la marca de GG Forge sobre la caja
+    mark:SetTexture(Brand.MEDIA .. "Icon")
+    mark:SetSize(15, 15)
+    mark:SetPoint("BOTTOMRIGHT", crate, "BOTTOMRIGHT", 2, -2)
+    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    b:SetScript("OnClick", ns.ToggleStrip)
+    b:SetScript("OnEnter", TabTooltip)
+    b:SetScript("OnLeave", GameTooltip_Hide)
+    return b
+end
+
+-- Al abrir la subasta: la pestaña siempre; la tira si no la ocultaste.
+function ns.OnAuctionShow()
+    if _G.AuctionHouseFrame then
+        tab = tab or CreateTab()
+        tab:Show()
+    end
+    if not ns.db.hidden then ns.ShowStrip() end
+end
+
+function ns.Tab() return tab end
+
 function ns.ShowStrip()
     strip = strip or CreateStrip()
     strip:Show()

@@ -4,6 +4,10 @@
 ## Notes-esES: Qué Cajón arrebatado da el Favor de mercader más barato, y comprarlo con dos clics en la subasta.
 ## Notes-esMX: Qué Cajón arrebatado da el Favor de mercader más barato, y comprarlo con dos clics en la subasta.
 ## Notes-ptBR: Qual Waylaid Crate dá o Favor do Mercador mais barato, e comprá-la com dois cliques no leilão.
+## Notes-deDE: Welche Kiste dir die günstigste Gunst gibt, mit Kauf in zwei Klicks im Auktionshaus.
+## Notes-frFR: Quelle caisse donne la Faveur la moins chère, achetée en deux clics à l'hôtel des ventes.
+## Notes-itIT: Quale cassa dà il Favore più economico, comprata in due clic alla casa d'aste.
+## Notes-ruRU: Какой ящик даёт самую дешёвую благосклонность, с покупкой в два клика на аукционе.
 ## Author: GG Forge
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\CrateDeal\Media\Icon
@@ -12,6 +16,11 @@
 ## SavedVariablesPerCharacter: CrateDealDB
 ## OptionalDeps: Auctionator
 ## AllowLoadGameType: camelot
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 
 Locales.lua
 Debug.lua

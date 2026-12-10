@@ -48,7 +48,7 @@ function setGlobal(L, name, push) {
 }
 
 let failures = 0;
-for (const locale of ["enUS", "esES", "ptBR"]) {
+for (const locale of ["enUS", "esES", "ptBR", "deDE", "frFR", "itIT", "ruRU"]) {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
   setGlobal(L, "ADDON_NAME", () => pushString(L, addon));

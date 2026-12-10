@@ -27,6 +27,59 @@ local function PrintTop()
     end
 end
 
+-- Clic en el icono o /cratedeal: en la subasta enseña u oculta la tira; fuera,
+-- los 3 mejores en el chat.
+local function Toggle()
+    if _G.AuctionHouseFrame and AuctionHouseFrame:IsShown() then
+        ns.ToggleStrip()
+    else
+        PrintTop()
+    end
+end
+
+-- Icono del minimapa con LibDBIcon: lo recogen los addons que agrupan
+-- iconos (MinimapButtonButton y parecidos).
+local function MinimapLibs()
+    local stub = _G.LibStub
+    if not stub then return nil, nil end
+    return stub:GetLibrary("LibDataBroker-1.1", true), stub:GetLibrary("LibDBIcon-1.0", true)
+end
+
+local function CreateMinimapIcon()
+    local ldb, dbicon = MinimapLibs()
+    if not ldb or not dbicon then return end
+    local launcher = ldb:NewDataObject(ADDON, {
+        type = "launcher",
+        text = ADDON,
+        icon = ns.Brand.MEDIA .. "Icon",
+        OnClick = Toggle,
+        OnTooltipShow = function(tip)
+            tip:AddLine(ADDON)
+            local best = ns.Rank()[1]
+            if best then
+                tip:AddLine(string.format(L.TOP_LINE, 1, ns.CrateName(best.crate), ns.Money(best.perFavor),
+                    best.fill.qty, ns.ItemName(best.fill.id) or "?"), 1, 1, 1)
+            end
+            tip:AddLine(L.TIP, 0.8, 0.8, 0.8, true)
+            ns.Brand.TooltipLine(tip)
+        end,
+    })
+    dbicon:Register(ADDON, launcher, db.minimap)
+end
+
+local function ToggleMinimapIcon()
+    local _, dbicon = MinimapLibs()
+    if not dbicon then return end
+    db.minimap.hide = not db.minimap.hide or nil
+    if db.minimap.hide then
+        dbicon:Hide(ADDON)
+        ns.Print(L.MINIMAP_OFF)
+    else
+        dbicon:Show(ADDON)
+        ns.Print(L.MINIMAP_ON)
+    end
+end
+
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(self, event, ...)
@@ -34,7 +87,7 @@ events:SetScript("OnEvent", function(self, event, ...)
         if ns.Log then ns.Log("%s", event) end
     end
     if event == "AUCTION_HOUSE_SHOW" then
-        if not db.hidden then ns.ShowStrip() end
+        ns.OnAuctionShow()
     elseif event == "AUCTION_HOUSE_CLOSED" then
         ns.OnAuctionEvent(event, ...)
         ns.HideStrip()
@@ -47,7 +100,9 @@ events:SetScript("OnEvent", function(self, event, ...)
         db = CrateDealDB
         ns.db = db
         if ns.LogStart then ns.LogStart(db) end
+        db.minimap = db.minimap or {}
         ns.HookTooltip()
+        CreateMinimapIcon()
         self:UnregisterEvent("ADDON_LOADED")
         for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_UP" }) do
             pcall(self.RegisterEvent, self, e)
@@ -68,10 +123,9 @@ SlashCmdList.CRATEDEAL = function(msg)
     elseif msg == "log" and ns.Log then -- TEMPORAL, con Debug.lua
         db.logChat = not db.logChat or nil
         ns.Print("log en el chat: " .. (db.logChat and "sí" or "no") .. " (" .. #(db.log or {}) .. " líneas)")
-    elseif _G.AuctionHouseFrame and AuctionHouseFrame:IsShown() then
-        db.hidden = ns.StripShown() or nil
-        if db.hidden then ns.HideStrip() else ns.ShowStrip() end
+    elseif msg == "minimap" then
+        ToggleMinimapIcon()
     else
-        PrintTop()
+        Toggle()
     end
 end

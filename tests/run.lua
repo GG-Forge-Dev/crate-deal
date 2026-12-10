@@ -53,7 +53,7 @@ for _, name in ipairs(SAVED) do
     Report(type(_G[name]) == "table", "SavedVariables", name .. " no se ha creado al cargar")
 end
 
--- Los tres idiomas tienen los mismos textos que el inglés, sin huecos.
+-- Todos los idiomas tienen los mismos textos que el inglés, sin huecos.
 if ns.L and WOW_LOCALE == "enUS" then -- basta con mirarlo una vez
     local function TextsFor(locale)
         local saved = WOW.locale
@@ -66,7 +66,7 @@ if ns.L and WOW_LOCALE == "enUS" then -- basta con mirarlo una vez
         return copy.L or {}
     end
     local en = TextsFor("enUS")
-    for _, locale in ipairs({ "esES", "ptBR" }) do
+    for _, locale in ipairs({ "esES", "ptBR", "deDE", "frFR", "itIT", "ruRU" }) do
         local other = TextsFor(locale)
         for key, value in pairs(en) do
             local v = other[key]

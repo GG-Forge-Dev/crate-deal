@@ -270,6 +270,20 @@ T["el registro temporal apunta la compra"] = function(ns, WOW)
     assert(found, "el registro debería tener la compra")
 end
 
+T["la pestaña lateral enseña y oculta la tira"] = function(ns, WOW)
+    Setup(ns, WOW)
+    local strip = OpenAH(WOW)
+    local tab = ns.Tab()
+    assert(tab and tab:IsShown(), "la pestaña sale al abrir la subasta")
+    tab:Click()
+    assert(not strip:IsShown() and ns.db.hidden, "un clic oculta la tira y lo recuerda")
+    WOW.fire("AUCTION_HOUSE_CLOSED")
+    OpenAH(WOW)
+    assert(not strip:IsShown() and ns.Tab():IsShown(), "oculta, la tira no vuelve sola pero la pestaña sí")
+    ns.Tab():Click()
+    assert(strip:IsShown() and not ns.db.hidden, "otro clic la vuelve a enseñar")
+end
+
 T["el tooltip del cajón dice su coste por Favor y su puesto"] = function(ns, WOW)
     Setup(ns, WOW)
     local lines = {}
