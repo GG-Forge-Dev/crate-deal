@@ -233,25 +233,40 @@ T["compra en dos pasos confirmados: 1/2 el cajón, 2/2 el relleno, y no repite e
     local starts = 0
     for _, c in ipairs(ah.calls) do if c[1] == "start" and c[2] == CRATE then starts = starts + 1 end end
     assert(starts == 1, "solo un cajón")
-    for _, r in ipairs(strip.rows) do
-        if r.row and r.row.crate.id == CRATE then
-            assert(r.buy:GetText() == ns.L.READY and not r.buy:IsEnabled(),
-                "con el cajón y el relleno en el correo la fila está lista, no vuelve a comprar")
-        end
-    end
+    assert(WOW.lastPrint():find("1", 1, true), "avisa de la compra")
+    local row2
+    for _, r in ipairs(strip.rows) do if r.row and r.row.crate.id == CRATE then row2 = r end end
+    assert(row2.buy:GetText() == ns.L.BUY and row2.buy:IsEnabled(), "se puede comprar otro juego completo")
+    local steps = ns.Steps(row2.row)
+    assert(#steps == 2 and steps[1].id == CRATE and steps[2].qty == 10,
+        "otro clic: un cajón más y sus 10 barras (lo del correo ya está asignado al primero)")
 end
 
-T["si ya tienes medio relleno solo compra lo que falta"] = function(ns, WOW)
+T["el chat dice lo que de verdad se ha pagado"] = function(ns, WOW)
     Setup(ns, WOW)
-    WOW.bags[CRATE], WOW.bags[GOLD_BAR] = 1, 4
+    local strip = OpenAH(WOW)
+    ah.commodities[CRATE] = { { unitPrice = 1400, quantity = 3 } }
+    Settle(WOW)
+    strip.rows[1].buy:Click()
+    WOW.advance(0.1)
+    Popup(WOW, true)
+    WOW.fire("COMMODITY_PRICE_UPDATED", 1300, 1300) -- más barato de lo esperado
+    WOW.fire("COMMODITY_PURCHASE_SUCCEEDED")
+    local found
+    for _, line in ipairs(WOW.printed) do if line:find(ns.Money(1300), 1, true) then found = true end end
+    assert(found, "el aviso lleva el precio pagado (1300), no el esperado (1400)")
+end
+
+T["con un cajón sin relleno el botón compra solo el relleno"] = function(ns, WOW)
+    Setup(ns, WOW)
+    WOW.bags[CRATE], WOW.bags[GOLD_BAR] = 2, 13 -- 2 cajones necesitan 20 barras
     local strip = OpenAH(WOW)
     Settle(WOW)
-    local row
-    for _, r in ipairs(strip.rows) do if r.row and r.row.crate.id == CRATE then row = r end end
-    assert(row.buy:GetText() == string.format(ns.L.BUY_FILL, 6), "el botón dice las 6 que faltan")
-    row.buy:Click()
-    WOW.advance(0.1)
-    assert(WOW.popup.text:find("(1/1)", 1, true) and WOW.popup.text:find("6x", 1, true), "un solo paso: 6 barras")
+    assert(strip.rows[1].row.crate.id == CRATE, "el cajón sin relleno sale el primero")
+    assert(strip.rows[1].buy:GetText() == string.format(ns.L.BUY_FILL, 7), "faltan 7 barras")
+    WOW.bags[GOLD_BAR] = 25 -- sobran 5
+    local steps = ns.Steps(strip.rows[1].row)
+    assert(#steps == 2 and steps[2].qty == 5, "con 5 de sobra, el siguiente relleno es de 5")
 end
 
 T["cancelar en la ventana no compra nada"] = function(ns, WOW)

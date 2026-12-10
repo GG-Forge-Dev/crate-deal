@@ -10,19 +10,19 @@ local ROWS = 5
 local ROW_H = 20
 local strip
 
--- Siguiente compra de una fila: el cajón si no lo tienes; si no, el relleno que falta.
+-- Primera compra de una fila: el cajón, o solo el relleno si tienes un cajón
+-- de ese tipo sin rellenar.
 function ns.Step(row)
-    if ns.Count(row.crate.id) == 0 then return row.crate.id, 1 end
-    local need = row.fill.qty - ns.Count(row.fill.id)
-    if need > 0 then return row.fill.id, need end
+    local step = ns.Steps(row)[1]
+    return step.id, step.qty
 end
 
--- Filas que se enseñan: primero el cajón que ya tienes a medio rellenar (para
--- no perderlo si baja en el ranking) y luego los más baratos.
+-- Filas que se enseñan: primero el cajón que tienes sin rellenar (para no
+-- perderlo si baja en el ranking) y luego los más baratos.
 function ns.Shown()
     local rank, shown, used = ns.Rank(), {}, {}
     for _, row in ipairs(rank) do
-        if #shown < ROWS and ns.Count(row.crate.id) > 0 and ns.Step(row) then
+        if #shown < ROWS and ns.Step(row) == row.fill.id then
             shown[#shown + 1], used[row] = row, true
         end
     end
@@ -135,8 +135,7 @@ local function Draw()
     -- Primero se piden los precios que faltan: así "ocupado" ya los cuenta.
     local check = {}
     for _, row in ipairs(shown) do
-        local id = ns.Step(row)
-        if id then check[#check + 1] = id end
+        check[#check + 1] = (ns.Step(row))
     end
     ns.Check(check)
     local busy = ns.Busy()
@@ -152,12 +151,8 @@ local function Draw()
             r.name:SetText(ns.CrateName(row.crate))
             r.price:SetText(string.format(L.PER_FAVOR, ns.Money(row.perFavor)))
             local id, qty = ns.Step(row)
-            if not id then
-                r.buy:SetText(L.READY)
-            else
-                r.buy:SetText(id == row.crate.id and L.BUY or string.format(L.BUY_FILL, qty))
-            end
-            r.buy:SetEnabled(id ~= nil and ns.Checked(id) and not busy)
+            r.buy:SetText(id == row.crate.id and L.BUY or string.format(L.BUY_FILL, qty))
+            r.buy:SetEnabled(ns.Checked(id) and not busy)
         end
     end
     local status

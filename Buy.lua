@@ -410,17 +410,25 @@ function ns.AcceptStep()
     if not ns.Buy(step.id, step.qty) then CancelPlan() end
 end
 
--- Botón de una fila: prepara los pasos (el cajón si no lo tienes, y el relleno
--- que falta) y pregunta por el primero.
+-- Lo que compra el botón de una fila. Si algún cajón tuyo de ese tipo está sin
+-- relleno, solo el relleno que le falta; si no, un cajón más y su relleno,
+-- descontando el material que te sobra. Cuenta lo que hay en el correo.
+function ns.Steps(row)
+    local crates, have = Count(row.crate.id), Count(row.fill.id)
+    local owed = crates * row.fill.qty - have
+    if owed > 0 then return { { id = row.fill.id, qty = owed } } end
+    local steps = { { id = row.crate.id, qty = 1 } }
+    local need = row.fill.qty + owed -- owed <= 0: lo que sobra
+    if need > 0 then steps[2] = { id = row.fill.id, qty = need } end
+    return steps
+end
+
+-- Botón de una fila: prepara los pasos y pregunta por el primero.
 function ns.StartPlan(row)
     if plan or pending then return ns.Print(L.BUSY) end
-    local steps = {}
-    if Count(row.crate.id) == 0 then steps[#steps + 1] = { id = row.crate.id, qty = 1 } end
-    local need = row.fill.qty - Count(row.fill.id)
-    if need > 0 then steps[#steps + 1] = { id = row.fill.id, qty = need } end
-    Log("plan: cajón %d, %d pasos (relleno %dx %d, tienes %d)", row.crate.id, #steps, row.fill.qty, row.fill.id,
-        Count(row.fill.id))
-    if #steps == 0 then return end
+    local steps = ns.Steps(row)
+    Log("plan: cajón %d (tienes %d), relleno %dx %d (tienes %d): %d pasos", row.crate.id, Count(row.crate.id),
+        row.fill.qty, row.fill.id, Count(row.fill.id), #steps)
     plan = { steps = steps, i = 1 }
     AskStep()
 end
@@ -491,6 +499,7 @@ function ns.OnAuctionEvent(event, ...)
         if type(total) ~= "number" and type(unit) == "number" then total = unit * pending.qty end
         if not total then return end
         if total <= pending.expected * 1.05 + 100 then
+            pending.expected = total -- lo que de verdad se paga
             Log("ConfirmCommoditiesPurchase(%d, %d)", pending.id, pending.qty)
             AH().ConfirmCommoditiesPurchase(pending.id, pending.qty)
         else
