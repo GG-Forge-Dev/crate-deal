@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+![CrateDeal junto a la subasta](docs/screenshot.png)
+
 Addon para WoW Forever (cliente 1.60, Interface 16001), hecho por [GG Forge](https://gg-forge.com/?ref=cratedeal). En inglés, español, portugués, alemán, francés, italiano y ruso.
 
 Qué Cajón arrebatado da el Favor de mercader más barato, y comprarlo con dos clics.

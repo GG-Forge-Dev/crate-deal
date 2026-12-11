@@ -2,6 +2,8 @@
 
 [Español](README.es.md)
 
+![CrateDeal next to the auction house](docs/screenshot.png)
+
 Addon for WoW Forever (client 1.60, Interface 16001), made by [GG Forge](https://gg-forge.com/en/?ref=cratedeal). In English, Spanish, Portuguese, German, French, Italian and Russian.
 
 Which Waylaid Crate gives Merchant's Favor for the least gold, and buy it in two clicks.
