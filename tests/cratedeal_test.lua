@@ -405,4 +405,21 @@ T["la pestaña lateral enseña y oculta la tira"] = function(ns, WOW)
     assert(strip:IsShown() and not ns.db.hidden, "otro clic la vuelve a enseñar")
 end
 
+T["solo se ve un panel de GG Forge a la vez"] = function(ns, WOW)
+    Setup(ns, WOW)
+    local strip = OpenAH(WOW)
+    local other = CreateFrame("Frame", "OtroAddonPanel", UIParent)
+    other:Hide() -- los marcos nacen visibles
+    ns.Brand.SidePanel(other)
+    other:Show()
+    assert(not strip:IsShown(), "abrir el otro cierra la tira")
+    ns.Tab():Click()
+    assert(strip:IsShown() and not other:IsShown(), "abrir la tira cierra el otro")
+    WOW.fire("AUCTION_HOUSE_CLOSED")
+    other:Show()
+    OpenAH(WOW)
+    assert(not strip:IsShown(), "al abrir la subasta no tapa el que ya está abierto")
+    other:Hide()
+end
+
 return T

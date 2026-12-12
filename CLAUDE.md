@@ -17,6 +17,7 @@ Addon para **WoW Forever** (cliente 1.60, `## Interface: 16001`, `## AllowLoadGa
 
 ## Marca GG Forge (en todos los addons)
 - `Brand.lua`: `Brand.AddLogo(frame)` (logo tenue de fondo), `Brand.AddCredit(frame)` ("Desarrollado por GG Forge" + web para copiar con `?ref=<addon>`) y `Brand.TooltipLine(tip)`.
+- Paneles junto a una ventana del juego (la subasta): `Brand.SidePanel(frame)` al crearlo y, al abrir esa ventana, enseñarlo solo si `not Brand.OtherSidePanelShown(frame)`. Así de los addons de GG Forge solo se ve un panel a la vez y cada pestaña lateral cambia al suyo.
 - `.toc`: `## Author: GG Forge` y `## X-Website: https://gg-forge.com`.
 - Descripciones en `docs/descripcion.md`: en CurseForge, la web con `?ref=<addon>` al final; en Wago, solo el crédito de autor (su contrato prohíbe promocionar marcas) y la web en el campo Website.
 - La marca nunca tapa nada ni aparece sola en pantalla: va dentro de la ventana del addon o en su tooltip.

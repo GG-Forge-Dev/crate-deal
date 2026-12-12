@@ -123,6 +123,7 @@ local function CreateStrip()
     f.status:SetPoint("RIGHT", credit, "LEFT", -6, 0) -- nunca debajo del crédito
     f.status:SetJustifyH("LEFT")
     f.status:SetWordWrap(false)
+    Brand.SidePanel(f) -- con otro panel de GG Forge abierto, uno cierra al otro
     f:Hide() -- ShowStrip la enseña y así carga el logo
     return f
 end
@@ -234,7 +235,8 @@ function ns.OnAuctionShow()
         tab = tab or CreateTab()
         tab:Show()
     end
-    if not ns.db.hidden then ns.ShowStrip() end
+    -- Si ya hay otro panel de GG Forge abierto, no se pone encima: su pestaña lo cambia.
+    if not ns.db.hidden and not Brand.OtherSidePanelShown(strip) then ns.ShowStrip() end
 end
 
 function ns.Tab() return tab end

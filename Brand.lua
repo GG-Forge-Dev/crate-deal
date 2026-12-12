@@ -3,6 +3,9 @@
 --   Brand.AddCredit(frame)   "Desarrollado por GG Forge" con el icono, abajo a la derecha;
 --                            al pulsarlo enseña la web en una caja lista para copiar
 --   Brand.TooltipLine(tip)   línea gris "GG Forge · gg-forge.com" para el tooltip
+--   Brand.SidePanel(frame)   panel junto a una ventana del juego (la subasta): de los
+--                            addons de GG Forge solo se ve uno a la vez
+--   Brand.OtherSidePanelShown(frame)  true si ya hay otro de esos paneles abierto
 -- WoW no puede abrir el navegador: por eso la web se ofrece para copiar.
 local ADDON, ns = ...
 local L = ns.L
@@ -86,4 +89,28 @@ end
 
 function Brand.TooltipLine(tip)
     tip:AddLine("GG Forge · gg-forge.com", 0.5, 0.5, 0.5)
+end
+
+-- Los paneles de todos los addons de GG Forge comparten una lista global: al
+-- abrir uno se cierran los demás, así nunca quedan uno encima de otro.
+local function SidePanels()
+    _G.GGForgeSidePanels = _G.GGForgeSidePanels or {}
+    return _G.GGForgeSidePanels
+end
+
+function Brand.SidePanel(frame)
+    local list = SidePanels()
+    list[#list + 1] = frame
+    frame:HookScript("OnShow", function(self)
+        for _, other in ipairs(SidePanels()) do
+            if other ~= self and other:IsShown() then other:Hide() end
+        end
+    end)
+end
+
+function Brand.OtherSidePanelShown(frame)
+    for _, other in ipairs(SidePanels()) do
+        if other ~= frame and other:IsShown() then return true end
+    end
+    return false
 end
