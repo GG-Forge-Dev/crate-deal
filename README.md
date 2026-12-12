@@ -30,4 +30,4 @@ cd tools && npm ci && cd ..
 node tools/check.js
 node tools/test.js
 ```
-Releases are published by pushing a `vX.Y.Z` tag (see `docs/publicar.md`).
+Releases are published to CurseForge and Wago by pushing a `vX.Y.Z` tag (see `docs/publicar.md`).

@@ -9,7 +9,7 @@ on:
       - "v*"
 
 permissions:
-  contents: write # create the GitHub release
+  contents: read # no GitHub release: the zip is only on CurseForge and Wago, which pay per download
 
 jobs:
   release:
@@ -17,7 +17,6 @@ jobs:
     env:
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
-      GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
